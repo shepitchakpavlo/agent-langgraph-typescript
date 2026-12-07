@@ -70,13 +70,19 @@ Full per-sample results: [`evaluation-report.json`](./evaluation-report.json) (`
 
 ### Development mode:
 ```bash
-yarn dev
+yarn dev            # LangGraph dev server on :2024
 ```
 
 ### Production build:
 ```bash
 yarn build
-yarn start
+yarn start "what is LangGraph?"   # remote CLI client, needs `yarn dev` running
+```
+
+### Terminal UI (Ink):
+```bash
+yarn build:ui
+yarn ui
 ```
 
 ### Run RAGAS Evaluation:
@@ -86,13 +92,16 @@ yarn eval
 
 ## Project Structure
 
-- `src/index.ts`: Entry point with `app.invoke` and thread configuration.
-- `src/graph.ts`: Workflow definition with nodes and conditional edges.
-- `src/state.ts`: State definition using `Annotation.Root`.
+- `src/graph.ts`: Workflow definition with nodes and conditional edges, SQLite checkpointer.
+- `src/state.ts`: State definition using `Annotation.Root`, plus attempt counters that cap the supervisor loop.
+- `src/index.ts`: Remote CLI client — streams a run from the local `yarn dev` server (`:2024`).
+- `src/cli.tsx` + `src/app.tsx`, `src/components/`, `src/hooks/`: Ink terminal UI over the same graph.
 - `src/nodes/`: Agent implementations (`supervisor`, `researchAgent`, `analystAgent`, `factCheckerAgent`, `writerAgent`).
 - `src/tools/`: Tool definitions (`webSearch`, `queryMemory`, `saveMemory`, `ragasEvaluation`).
 - `src/lib/memory.ts`: Direct LanceDB store (cosine distance) with embeddings from `EMBEDDINGS_*`; table vector length follows the first embedding model used.
+- `src/config.ts`: model ids, `GRAPH_CONFIG` (per-run recursion limit), RAGAS defaults; endpoints resolve lazily from env.
 - `src/schemas/`: Zod schemas for structured output.
+- `src/run-evaluation.ts` + `ragas/evaluate.py`: `yarn eval` runner and its Python RAGAS backend.
 
 ## Core Technologies
 

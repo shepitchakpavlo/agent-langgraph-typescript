@@ -86,11 +86,15 @@ export const RAGAS_CONFIG = {
   defaultMetrics: MODEL_CONFIG.DEFAULT_METRICS,
   timeout: 60, // seconds
   concurrencyLimit: 5,  // Max parallel evaluations
-  recursionLimit: 50,  // Graph recursion limit
   scoreThresholds: {
     good: 0.7,
     acceptable: 0.5,
   },
+} as const;
+
+// Per-run graph limits. Not RAGAS-specific: pass as `config.recursionLimit` on invoke.
+export const GRAPH_CONFIG = {
+  recursionLimit: 50, // max graph steps per run, guards against supervisor/tool loops
 } as const;
 
 // Experiment configuration defaults

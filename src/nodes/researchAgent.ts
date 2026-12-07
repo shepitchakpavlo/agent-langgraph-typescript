@@ -16,10 +16,7 @@ export async function researchAgent(
 
   // Check if we already have the initial human message in history
   const hasHumanMessage = state.messages.some(
-    (msg: any) =>
-      msg._getType?.() === "human" ||
-      msg.type === "human" ||
-      msg._getType === "human",
+    (msg: any) => msg._getType?.() === "human" || msg.type === "human",
   );
 
   const inputMessages = hasHumanMessage || !userInput

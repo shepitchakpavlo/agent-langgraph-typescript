@@ -3,7 +3,7 @@ import { app } from './graph';
 import { RagasAdapter, RagasSample } from './ragas/adapter';
 import { testDataset } from './ragas/test-dataset';
 import { HumanMessage } from '@langchain/core/messages';
-import { RAGAS_CONFIG } from './config';
+import { RAGAS_CONFIG, GRAPH_CONFIG } from './config';
 import fs from 'fs/promises';
 import path from 'path';
 
@@ -36,7 +36,7 @@ async function processSample(
       },
       {
         configurable: { thread_id: `eval-${Date.now()}-${index}` },
-        recursionLimit: RAGAS_CONFIG.recursionLimit,
+        recursionLimit: GRAPH_CONFIG.recursionLimit,
       }
     );
 
