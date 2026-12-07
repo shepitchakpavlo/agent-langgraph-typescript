@@ -1,7 +1,7 @@
 {
   "name": "agent-langgraph-typescript",
   "version": "1.0.0",
-  "description": "Simple LangGraph TypeScript application with two sequential agents",
+  "description": "LangGraph multi-agent research system: supervisor, research, analysis, writing and fact-checking",
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc",
@@ -10,37 +10,37 @@
     "ui": "node dist/cli.mjs",
     "dev": "npx @langchain/langgraph-cli dev",
     "test": "vitest run",
+    "test:integration": "RAGAS_E2E=1 vitest run",
     "eval": "tsx src/run-evaluation.ts"
   },
   "bin": {
     "research-cli": "./dist/cli.js"
   },
-  "bin": {
-    "research-cli": "./dist/cli.js"
-  },
   "dependencies": {
-    "@lancedb/lancedb": "^0.26.2",
-    "@langchain/community": "^1.1.19",
-    "@langchain/core": "^1.1.27",
-    "@langchain/langgraph": "^1.1.5",
-    "@langchain/langgraph-sdk": "^1.6.5",
-    "@langchain/openai": "^1.2.10",
-    "@langchain/tavily": "^1.2.0",
-    "@types/react": "^19.2.14",
-    "apache-arrow": "18.1.0",
-    "dotenv": "^17.3.1",
-    "ink": "^6.8.0",
-    "langchain": "^1.2.26",
-    "react": "^19.2.4",
-    "zod": "^4.3.6"
+    "@lancedb/lancedb": "^0.42.1",
+    "@langchain/core": "^1.5.2",
+    "@langchain/langgraph": "^1.7.7",
+    "@langchain/langgraph-checkpoint-sqlite": "^1.1.1",
+    "@langchain/langgraph-sdk": "^1.17.0",
+    "@langchain/openai": "^1.8.6",
+    "@langchain/tavily": "^1.2.1",
+    "@types/react": "^19.3.3",
+    "apache-arrow": "^21.2.0",
+    "dotenv": "^18.0.10",
+    "ink": "^8.0.0",
+    "langchain": "^1.6.10",
+    "react": "^19.3.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@langchain/langgraph-cli": "^1.1.14",
-    "@types/node": "^20.11.0",
-    "ts-node": "^10.9.2",
-    "tsx": "^4.21.0",
-    "typescript": "^5.3.3",
-    "vitest": "^4.0.18"
+    "@langchain/langgraph-cli": "^1.9.0",
+    "@types/node": "^22",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.12"
   },
-  "packageManager": "yarn@4.13.0"
+  "packageManager": "yarn@4.19.0",
+  "dependenciesMeta": {
+    "typescript": {}
+  }
 }
