@@ -29,10 +29,12 @@ The application uses **LangGraph** to orchestrate a research workflow:
 
 | Metric | Score |
 |---|---|
-| Faithfulness | 0.86 |
-| Answer Relevancy | 0.93 |
-| Context Precision | 0.83 (avg) |
-| Context Recall | 0.88 (avg) |
+| Faithfulness | 0.64 |
+| Answer Relevancy | 0.60 |
+| Context Precision | 0.99 |
+| Context Recall | 0.80 |
+
+15/15 queries scored, 0 errors, overall 0.7571 (`yarn eval`).
 
 Full evaluation: see [`EVALUATION.md`](./EVALUATION.md) and [`evaluation-report.json`](./evaluation-report.json).
 
@@ -40,7 +42,7 @@ Full evaluation: see [`EVALUATION.md`](./EVALUATION.md) and [`evaluation-report.
 
 - Node.js 18+
 - Yarn 4 (node-modules linker)
-- OpenRouter API key
+- Any OpenAI-compatible API for chat (tool calling required) and embeddings
 - Tavily API key
 
 ## Setup
@@ -57,8 +59,10 @@ Full evaluation: see [`EVALUATION.md`](./EVALUATION.md) and [`evaluation-report.
 
 3. Configure environment variables in `.env` (copy from `.env.example`):
    ```env
-   OPENROUTER_API_KEY=your_openrouter_key
-   OPENROUTER_API_BASE=https://openrouter.ai/api/v1
+   LLM_BASE_URL=https://api.openai.com/v1
+   LLM_API_KEY=your_api_key
+   LLM_MODEL=your-chat-model
+   EMBEDDINGS_MODEL=your-embedding-model
    TAVILY_API_KEY=your_tavily_key
    ```
 
@@ -87,7 +91,7 @@ yarn eval
 - `src/state.ts`: State definition using `Annotation.Root`.
 - `src/nodes/`: Agent implementations (`supervisor`, `researchAgent`, `analystAgent`, `factCheckerAgent`, `writerAgent`).
 - `src/tools/`: Tool definitions (`webSearch`, `queryMemory`, `saveMemory`, `ragasEvaluation`).
-- `src/lib/memory.ts`: Direct LanceDB store (cosine distance) using OpenRouter embeddings (`openai/text-embedding-3-small`).
+- `src/lib/memory.ts`: Direct LanceDB store (cosine distance) with embeddings from `EMBEDDINGS_*`; table vector length follows the first embedding model used.
 - `src/schemas/`: Zod schemas for structured output.
 
 ## Core Technologies
@@ -95,7 +99,7 @@ yarn eval
 - **LangGraph (@langchain/langgraph)**: Orchestration framework.
 - **LangChain (@langchain/openai, @langchain/core)**: Used for LLM interaction and message schemas.
 - **Tavily (@langchain/tavily)**: Used for real-time web search.
-- **OpenRouter**: API gateway for `deepseek/deepseek-chat` and `openai/text-embedding-3-small`.
+- **LLM provider**: any OpenAI-compatible endpoint — agents and the RAGAS judge are configured entirely through `LLM_*` / `EVAL_*` env vars, embeddings through `EMBEDDINGS_*`.
 - **LanceDB**: Local vector database for long-term memory.
 - **SQLite**: Durable graph checkpoints (`data/checkpoints.sqlite`).
 - **Yarn 4 (node-modules linker)**: Dependency management.

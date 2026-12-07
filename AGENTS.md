@@ -16,7 +16,7 @@ The application uses **LangGraph** to orchestrate a research workflow:
 - **LangGraph (@langchain/langgraph)**: Orchestration framework.
 - **LangChain (@langchain/openai, @langchain/core)**: LLM interaction and message schemas.
 - **Tavily (@langchain/tavily)**: Real-time web search.
-- **OpenRouter**: API gateway for the agent LLM (`deepseek/deepseek-chat`) and embeddings (`openai/text-embedding-3-small`), configured via `OPENROUTER_API_KEY`.
+- **LLM provider**: provider-agnostic — any OpenAI-compatible API. Chat/judge come from `LLM_BASE_URL` + `LLM_API_KEY` + `LLM_MODEL` (+ optional `EVAL_*`), embeddings from `EMBEDDINGS_BASE_URL` + `EMBEDDINGS_API_KEY` + `EMBEDDINGS_MODEL` (defaults to the `LLM_*` endpoint/key). No provider or model id is hardcoded in `src/`.
 - **LanceDB (@lancedb/lancedb)**: Local vector store, accessed directly (no `@langchain/community` — that package is sunset).
 - **SQLite checkpointer (@langchain/langgraph-checkpoint-sqlite)**: Durable threads across restarts.
 - **Yarn 4 (`node-modules` linker)**: Dependency management. Not PnP.
@@ -63,7 +63,8 @@ The workflow is defined in `src/graph.ts` using a `StateGraph`.
 - `src/index.ts`: Remote SDK client (`yarn start "<topic>"`), requires `yarn dev`.
 - `src/graph.ts`: Workflow definition, retry policy, checkpointer.
 - `src/state.ts`: State annotations and node names.
-- `src/config.ts`: Models, API keys, RAGAS defaults.
+- `src/config.ts`: model ids + RAGAS defaults; endpoints resolve lazily from env (`getLlmConfig`, `getEvaluationConfig`, `getEmbeddingsConfig`).
+- `src/lib/structuredOutput.ts` + `supervisor.ts`: structured output uses `method: "functionCalling"` — some OpenAI-compatible gateways return empty content for the jsonSchema response format.
 - `src/nodes/`: Agent implementations.
 - `src/tools/`: `webSearch`, `queryMemory`, `saveMemory`, `ragasEvaluation`.
 - `src/schemas/`: Zod schemas for structured output.
