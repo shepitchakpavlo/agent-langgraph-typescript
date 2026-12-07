@@ -1,6 +1,7 @@
 import { SystemMessage } from "@langchain/core/messages";
 import { z } from "zod";
 import { llm } from "../llm";
+import { invokeStructured } from "../lib/structuredOutput";
 import { AgentState, ROUTING_OPTIONS } from "../state";
 
 /**
@@ -37,8 +38,6 @@ export async function supervisor(state: AgentState): Promise<Partial<AgentState>
     reasoning: z.string().describe("Brief explanation of why this agent was chosen."),
   });
 
-  const structuredLlm = llm.withStructuredOutput(routingSchema);
-
   // Build detailed state summary with explicit fact-check breakdown
   let factCheckBreakdown = "";
   if (state.factCheckReport && state.verificationStatus === "failed") {
@@ -66,23 +65,28 @@ CURRENT STATE:
 - Researcher attempts: ${state.researcherAttempts}/${state.maxAttempts}${factCheckBreakdown}
 `;
 
-  const response = await structuredLlm.invoke([
-    new SystemMessage(
-      "You are a supervisor. Based on the CURRENT STATE, decide the next step.\n\n" +
-      "**ROUTING RULES (based on state):**\n" +
-      "- No research data → researchAgent\n" +
-      "- Has research, no analysis → analystAgent\n" +
-      "- Has analysis, no report → writerAgent\n" +
-      "- Has report, not verified → factCheckerAgent\n" +
-      "- Verification FAILED with CONTRADICTIONS (writer error) → writerAgent (fix the claims)\n" +
-      "- Verification FAILED with UNVERIFIABLE (missing data) → researchAgent (gather more info)\n" +
-      "- Verification PASSED → FINISH\n\n" +
-      "Respond with JSON: { \"nextAgent\": \"agentName\", \"reasoning\": \"why this choice\" }\n" +
-      "Valid agents: FINISH, researchAgent, analystAgent, writerAgent, factCheckerAgent"
-    ),
-    new SystemMessage(stateSummary),
-    ...state.messages.slice(-4), // Only last 4 messages for context
-  ]);
+  const response = await invokeStructured(
+    llm,
+    [
+      new SystemMessage(
+        "You are a supervisor. Based on the CURRENT STATE, decide the next step.\n\n" +
+        "**ROUTING RULES (based on state):**\n" +
+        "- No research data → researchAgent\n" +
+        "- Has research, no analysis → analystAgent\n" +
+        "- Has analysis, no report → writerAgent\n" +
+        "- Has report, not verified → factCheckerAgent\n" +
+        "- Verification FAILED with CONTRADICTIONS (writer error) → writerAgent (fix the claims)\n" +
+        "- Verification FAILED with UNVERIFIABLE (missing data) → researchAgent (gather more info)\n" +
+        "- Verification PASSED → FINISH\n\n" +
+        "Respond with JSON: { \"nextAgent\": \"agentName\", \"reasoning\": \"why this choice\" }\n" +
+        "Valid agents: FINISH, researchAgent, analystAgent, writerAgent, factCheckerAgent"
+      ),
+      new SystemMessage(stateSummary),
+      ...state.messages.slice(-4), // Only last 4 messages for context
+    ],
+    routingSchema,
+    { name: "routing", label: "supervisor" }
+  );
 
   console.log(`[SUPERVISOR] → ${response.nextAgent}: ${response.reasoning}`);
 

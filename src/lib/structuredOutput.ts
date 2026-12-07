@@ -20,6 +20,9 @@ export async function invokeStructured<T>(
       const structuredLlm = llm.withStructuredOutput(schema as any, {
         name,
         strict: false,
+        // 9Router/OpenCode-Go models silently return empty content for the
+        // jsonSchema response_format; tool calling is the reliable path.
+        method: "functionCalling",
       }) as any;
       const result = await structuredLlm.invoke(messages as any);
 
