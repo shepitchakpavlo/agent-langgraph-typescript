@@ -6,7 +6,12 @@ async function main() {
   console.log("🔍 Starting LangGraph Research Agent (Remote CLI Mode)\n");
   console.log("=".repeat(50));
 
-  const userInput = process.argv.slice(2).join(" ");
+  const userInput = process.argv.slice(2).join(" ").trim();
+
+  if (!userInput) {
+    console.error('Usage: yarn start "<research topic>"');
+    process.exit(1);
+  }
 
   // Connect to the local LangGraph Studio server
   const client = new Client({

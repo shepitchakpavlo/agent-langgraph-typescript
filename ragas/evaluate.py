@@ -126,8 +126,11 @@ def create_metrics(llm: Any, embeddings: Any, metric_names: List[str]) -> List[A
     return metrics
 
 
-def prepare_dataset(input_data: Dict[str, Any]) -> EvaluationDataset:
-    """Convert input samples to RAGAS EvaluationDataset."""
+def prepare_dataset(input_data: Dict[str, Any]) -> tuple[EvaluationDataset, bool]:
+    """Convert input samples to a RAGAS EvaluationDataset.
+
+    Returns the dataset and whether every sample carries a reference answer.
+    """
     samples = input_data.get("samples", [])
     if not samples and "sample" in input_data:
         samples = [input_data["sample"]]
@@ -152,7 +155,8 @@ def prepare_dataset(input_data: Dict[str, Any]) -> EvaluationDataset:
 
         eval_data.append(eval_item)
 
-    return EvaluationDataset.from_list(eval_data)
+    has_reference = all("reference" in item and item["reference"] for item in eval_data)
+    return EvaluationDataset.from_list(eval_data), has_reference
 
 
 def safe_float(val: Any) -> Optional[float]:
@@ -222,8 +226,27 @@ def main():
 
     llm = create_llm(config)
     embeddings = create_embeddings(config)
-    metrics = create_metrics(llm, embeddings, config["metrics"])
-    dataset = prepare_dataset(input_data)
+    dataset, has_reference = prepare_dataset(input_data)
+
+    # context_precision/context_recall need a reference answer; drop them with a
+    # clear warning instead of letting RAGAS fail on a missing column.
+    metric_names = config["metrics"]
+    if not has_reference:
+        skipped = [m for m in metric_names if m in ("context_precision", "context_recall")]
+        if skipped:
+            print(
+                f"Skipping {', '.join(skipped)}: samples have no 'reference' answer.",
+                file=sys.stderr,
+            )
+            metric_names = [m for m in metric_names if m not in skipped]
+
+    if not metric_names:
+        raise ValueError(
+            "No metrics left to evaluate: context_precision/context_recall need a "
+            "'reference' answer, and no other metrics were requested."
+        )
+
+    metrics = create_metrics(llm, embeddings, metric_names)
 
     print(
         f"Running evaluation with {len(metrics)} metric(s) on {len(dataset)} sample(s)...",
@@ -231,7 +254,7 @@ def main():
     )
     results = evaluate(dataset=dataset, metrics=metrics)
 
-    results_dict = process_results(results, config["metrics"])
+    results_dict = process_results(results, metric_names)
     write_output(results_dict, args.output_file)
 
 

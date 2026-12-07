@@ -6,13 +6,25 @@
  */
 
 import { spawn } from 'child_process';
-import { promisify } from 'util';
-import { writeFile, readFile } from 'fs/promises';
+import { writeFile, readFile, mkdir, unlink } from 'fs/promises';
 import { existsSync } from 'fs';
 import path from 'path';
 import { RAGAS_CONFIG } from '../config';
 
-const exec = promisify(require('child_process').exec);
+/** Runs a Python script with argv (no shell interpolation). */
+function runPython(pythonPath: string, args: string[]): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(pythonPath, args, { stdio: 'inherit' });
+    child.on('error', (error) =>
+      reject(new Error(`Failed to spawn Python process: ${error.message}`))
+    );
+    child.on('close', (code) =>
+      code === 0
+        ? resolve()
+        : reject(new Error(`Python script failed with code ${code}`))
+    );
+  });
+}
 
 /**
  * Supported RAGAS evaluation metrics
@@ -168,9 +180,7 @@ export class RagasAdapter {
   async evaluateWithFile(samples: RagasSample[], outputPath?: string): Promise<RagasEvaluationResults> {
     // Create temp file for input
     const tempDir = path.join(process.cwd(), '.tmp');
-    if (!existsSync(tempDir)) {
-      await exec(`mkdir -p ${tempDir}`);
-    }
+    await mkdir(tempDir, { recursive: true });
 
     const inputFile = path.join(tempDir, `ragas_input_${Date.now()}.json`);
     const outputFile = outputPath || path.join(tempDir, `ragas_output_${Date.now()}.json`);
@@ -187,15 +197,12 @@ export class RagasAdapter {
     await writeFile(inputFile, JSON.stringify(inputData, null, 2));
 
     try {
-      // Execute Python script with file paths
-      const cmd = [
-        this.config.pythonPath,
+      // Execute Python script with file paths (argv, no shell)
+      await runPython(this.config.pythonPath, [
         this.scriptPath,
         '--input-file', inputFile,
         '--output-file', outputFile,
-      ].join(' ');
-
-      await exec(cmd);
+      ]);
 
       // Read and parse results
       const resultStr = await readFile(outputFile, 'utf-8');
@@ -205,7 +212,7 @@ export class RagasAdapter {
       return results as RagasEvaluationResults;
     } finally {
       // Cleanup input file (output file kept for inspection)
-      await exec(`rm -f ${inputFile}`);
+      await unlink(inputFile).catch(() => {});
     }
   }
 

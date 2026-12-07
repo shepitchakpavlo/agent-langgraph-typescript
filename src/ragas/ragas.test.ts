@@ -11,10 +11,10 @@ import { RAGAS_CONFIG } from '../config';
 import { RagasAdapter, evaluateRAGSample } from './adapter';
 import { evaluateRAGTool } from '../tools/ragasEvaluation';
 
-// These tests invoke real APIs and Python processes — allow extra time
+// These tests invoke real APIs and Python processes — opt in with RAGAS_E2E=1
 const API_TIMEOUT = 120_000;
 
-describe('RAGAS Implementation', () => {
+describe.skipIf(!process.env.RAGAS_E2E)('RAGAS Implementation', () => {
   describe('Basic Evaluation', () => {
     it('evaluates a single RAG sample and returns structured results', async () => {
       const sample = {
@@ -80,6 +80,7 @@ describe('RAGAS Implementation', () => {
 
   describe('LangChain Tool Interface', () => {
     it('invokes the evaluateRAGTool and returns a formatted string', async () => {
+      // Cast: zod 4.6 makes the generic tool `.invoke()` union unresolvable for TS
       const result = await evaluateRAGTool.invoke({
         question: 'What is TypeScript?',
         context: [
@@ -89,7 +90,7 @@ describe('RAGAS Implementation', () => {
         answer:
           'TypeScript is a programming language developed by Microsoft that is a typed superset of JavaScript.',
         metrics: ['faithfulness', 'answer_relevancy'],
-      });
+      } as any);
 
       expect(result).toContain('RAGAS Evaluation Results');
     }, API_TIMEOUT);

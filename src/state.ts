@@ -54,7 +54,7 @@ export const AgentStateAnnotation = Annotation.Root({
 
   // Original userInput if needed as a helper
   userInput: Annotation<string>({
-    default: () => "the architecture of the Llama-3 model",
+    default: () => "",
     reducer: (_, newVal) => newVal,
   }),
 

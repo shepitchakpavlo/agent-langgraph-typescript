@@ -1,14 +1,11 @@
-import { LanceDB } from "@langchain/community/vectorstores/lancedb";
+import { connect, type Connection, type Table } from "@lancedb/lancedb";
 import { OpenAIEmbeddings } from "@langchain/openai";
-import { CacheBackedEmbeddings } from "@langchain/classic/embeddings/cache_backed";
-import { InMemoryStore } from "@langchain/core/stores";
-import { connect } from "@lancedb/lancedb";
+import { Document } from "@langchain/core/documents";
 import path from "path";
 import fs from "fs";
 
-// Initialize underlying embeddings using OpenRouter
-// Using openai/text-embedding-3-small - cheap ($0.02/M tokens), reliable, 1536 dimensions
-const underlyingEmbeddings = new OpenAIEmbeddings({
+// OpenAI embeddings via OpenRouter. 1536 dimensions for text-embedding-3-small.
+const embeddings = new OpenAIEmbeddings({
   model: "openai/text-embedding-3-small",
   configuration: {
     apiKey: process.env.OPENROUTER_API_KEY,
@@ -16,58 +13,99 @@ const underlyingEmbeddings = new OpenAIEmbeddings({
   },
 });
 
-// Cache store for embeddings
-const embeddingsStore = new InMemoryStore();
-
-// Wrap embeddings with caching layer
-const embeddings = CacheBackedEmbeddings.fromBytesStore(
-  underlyingEmbeddings,
-  embeddingsStore,
-  {
-    namespace: "openai/text-embedding-3-small",
-  }
-);
-
 const TABLE_NAME = "agent_memory";
+const DISTANCE = "cosine" as const;
+
+let connectionPromise: Promise<Connection> | undefined;
+let tablePromise: Promise<Table | null> | undefined;
+
+function getConnection(): Promise<Connection> {
+  if (!connectionPromise) {
+    connectionPromise = (async () => {
+      const dbPath = path.join(process.cwd(), "data", "lancedb");
+      fs.mkdirSync(dbPath, { recursive: true });
+      return connect(dbPath);
+    })();
+  }
+  return connectionPromise;
+}
+
+/** The table is created lazily on first save; null until then. */
+function getTable(): Promise<Table | null> {
+  if (!tablePromise) {
+    tablePromise = (async () => {
+      const db = await getConnection();
+      const names = await db.tableNames();
+      return names.includes(TABLE_NAME) ? db.openTable(TABLE_NAME) : null;
+    })();
+  }
+  return tablePromise;
+}
+
+type MemoryRow = {
+  text: string;
+  source: string;
+  timestamp: string;
+  vector: number[];
+};
 
 /**
- * Ensures the database directory and table exist, then returns a LanceDB vector store instance.
+ * Minimal LangChain-vector-store-shaped wrapper over LanceDB.
+ * Why not @langchain/community/vectorstores/lancedb: that package is sunsetted.
  */
-export const getVectorStore = async (): Promise<LanceDB> => {
-  const DB_PATH = path.join(process.cwd(), "data", "lancedb");
+export class MemoryStore {
+  async addDocuments(docs: Document[]): Promise<void> {
+    if (docs.length === 0) return;
 
-  // Ensure the directory exists
-  if (!fs.existsSync(DB_PATH)) {
-    fs.mkdirSync(DB_PATH, { recursive: true });
+    const vectors = await embeddings.embedDocuments(docs.map((d) => d.pageContent));
+    const rows: MemoryRow[] = docs.map((doc, i) => ({
+      text: doc.pageContent,
+      source: String(doc.metadata.source ?? ""),
+      timestamp: String(doc.metadata.timestamp ?? new Date().toISOString()),
+      vector: vectors[i],
+    }));
+
+    const existing = await getTable();
+    if (existing) {
+      await existing.add(rows);
+    } else {
+      const db = await getConnection();
+      tablePromise = Promise.resolve(await db.createTable(TABLE_NAME, rows));
+    }
   }
 
-  const db = await connect(DB_PATH);
-  const tables = await db.tableNames();
-  let table;
+  /** Returns LangChain Documents, most similar first. */
+  async similaritySearch(query: string, k = 4): Promise<Document[]> {
+    const scored = await this.similaritySearchWithScore(query, k);
+    return scored.map(([doc]) => doc);
+  }
 
-  if (!tables.includes(TABLE_NAME)) {
-    // Initialize the table with a placeholder document to define the schema
-    console.log(`Initializing empty memory table: ${TABLE_NAME}...`);
-    const vectorStore = new LanceDB(embeddings, {
-      uri: DB_PATH,
-      tableName: TABLE_NAME,
+  /** Returns [Document, cosine distance] pairs; lower distance = closer. */
+  async similaritySearchWithScore(query: string, k = 4): Promise<[Document, number][]> {
+    const table = await getTable();
+    if (!table) return [];
+
+    const vector = await embeddings.embedQuery(query);
+    const rows = await table
+      .vectorSearch(vector)
+      .distanceType(DISTANCE)
+      .limit(k)
+      .toArray();
+
+    return rows.map((row) => {
+      const { vector: _vector, _distance, ...metadata } = row;
+      return [
+        new Document({ pageContent: String(row.text ?? ""), metadata }),
+        Number(_distance),
+      ] as [Document, number];
     });
-    
-    await vectorStore.addDocuments([
-      {
-        pageContent: "Schema placeholder",
-        metadata: { source: "system", timestamp: new Date().toISOString() },
-      },
-    ]);
-    
-    // Immediately delete the placeholder row so the table is empty but has the schema
-    table = await db.openTable(TABLE_NAME);
-    await table.delete("text = 'Schema placeholder'");
-  } else {
-    table = await db.openTable(TABLE_NAME);
   }
+}
 
-  return new LanceDB(embeddings, {
-    table,
-  });
+const store = new MemoryStore();
+
+/** Singleton store bound to ./data/lancedb. */
+export const getVectorStore = async (): Promise<MemoryStore> => {
+  await getConnection();
+  return store;
 };

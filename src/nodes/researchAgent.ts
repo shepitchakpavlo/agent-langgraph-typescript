@@ -9,7 +9,7 @@ import { saveMemoryTool } from "../tools/saveMemory";
 export async function researchAgent(
   state: AgentState,
 ): Promise<Partial<AgentState>> {
-  const userInput = state.userInput;
+  const userInput = state.userInput?.trim();
 
   // Bind the tools to the LLM
   const llmWithTools = llm.bindTools([webSearch, queryMemoryTool, saveMemoryTool]);
@@ -22,7 +22,7 @@ export async function researchAgent(
       msg._getType === "human",
   );
 
-  const inputMessages = hasHumanMessage
+  const inputMessages = hasHumanMessage || !userInput
     ? []
     : [new HumanMessage(`Research this topic: ${userInput}`)];
 
@@ -59,9 +59,15 @@ export async function researchAgent(
     )
   );
 
+  // Only carry snippets not already in state: the reducer concatenates, so
+  // re-sending the whole history would grow researchData quadratically.
+  const newSnippets = researchSnippets.filter(
+    (snippet) => !state.researchData.includes(snippet)
+  );
+
   return {
     messages: [...inputMessages, response],
-    researchData: researchSnippets, // This will be merged via the concat reducer
+    researchData: newSnippets,
     researcherAttempts: state.researcherAttempts + 1,
   };
 }

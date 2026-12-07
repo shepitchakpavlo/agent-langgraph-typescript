@@ -2,42 +2,12 @@ import { AIMessage, HumanMessage, SystemMessage } from "@langchain/core/messages
 import { AgentState } from "../state";
 import { llm } from "../llm";
 import { FactCheckReportSchema } from "../schemas/factCheckReport";
-import { retry } from "../lib/retry";
-import { z } from "zod";
+import { invokeStructured } from "../lib/structuredOutput";
 
 /**
  * Fact-Checker Agent: Verifies the final report against research data.
  * Returns ONLY failed/unverifiable claims for smaller LLM responses.
  */
-async function invokeWithRetry<T>(
-  llm: any,
-  messages: any[],
-  schema: z.ZodType<T>,
-  name: string = "structuredOutput"
-): Promise<T> {
-  return retry(
-    async () => {
-      const structuredLlm = llm.withStructuredOutput(schema, { name, strict: false });
-      const result = await structuredLlm.invoke(messages);
-      
-      // Validate the result structure
-      if (!result || typeof result !== 'object') {
-        throw new Error(`Invalid structure returned from ${name}`);
-      }
-      
-      return result;
-    },
-    {
-      maxAttempts: 2,
-      initialDelay: 500,
-      backoffMultiplier: 2,
-      onRetry: (attempt, error, delay) => {
-        console.log(`[factCheckerAgent] ${name} validation retry ${attempt}/2 after ${Math.round(delay)}ms due to:`, error.message || error);
-      },
-    }
-  );
-}
-
 export async function factCheckerAgent(state: AgentState): Promise<Partial<AgentState>> {
   if (!state.finalReport) {
     return {
@@ -49,7 +19,7 @@ export async function factCheckerAgent(state: AgentState): Promise<Partial<Agent
   const researchContext = state.researchData.join("\n\n---\n\n").substring(0, 20000);
   const reportToVerify = state.finalReport.substring(0, 8000);
 
-  const report = await invokeWithRetry(
+  const report = await invokeStructured(
     llm,
     [
       new SystemMessage(
@@ -66,7 +36,7 @@ export async function factCheckerAgent(state: AgentState): Promise<Partial<Agent
       ),
     ],
     FactCheckReportSchema,
-    "factCheckReport"
+    { name: "factCheckReport", label: "factCheckerAgent" }
   );
   // Success case - all claims verified
   if (report.verified || report.failedClaims.length === 0) {

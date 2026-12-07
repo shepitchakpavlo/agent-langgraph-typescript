@@ -10,8 +10,8 @@ import 'dotenv/config';
 // Model configuration
 export const MODEL_CONFIG = {
   // Default model for the production agent (needs structured output support)
-  // DeepSeek via OpenRouter - supports .withStructuredOutput()
-  DEFAULT_MODEL: 'deepseek/deepseek-chat-v3-0324',
+  // `deepseek-chat` is the stable alias; the dated v3-0324 id now returns 403.
+  DEFAULT_MODEL: 'deepseek/deepseek-chat',
   
   // Alternative model for comparisons (e.g., model_comparison experiments)
   COMPARISON_MODEL: 'openai/gpt-4o-mini',
@@ -27,26 +27,7 @@ export const MODEL_CONFIG = {
   DEFAULT_TEMPERATURE: 0,
 } as const;
 
-// API configuration - separate providers for different purposes
-function getAgentApiKey(): string {
-  // DeepSeek via OpenRouter for agents (structured output support)
-  return process.env.OPENROUTER_API_KEY || process.env.OPENAI_API_KEY || '';
-}
-
-function getAgentApiBaseUrl(): string {
-  return process.env.OPENROUTER_API_BASE || 'https://openrouter.ai/api/v1';
-}
-
-function getEvaluationApiKey(): string {
-  // OpenRouter for evaluation (reliable OpenAI-compatible API)
-  return process.env.OPENROUTER_API_KEY || process.env.OPENAI_API_KEY || '';
-}
-
-function getEvaluationApiBaseUrl(): string {
-  return process.env.OPENROUTER_API_BASE || 'https://openrouter.ai/api/v1';
-}
-
-// Unified API config for general use (prefers OpenRouter for DeepSeek)
+// Single credential source: OpenRouter, then OpenCode Go, then OpenAI.
 function getApiKey(): string {
   return (
     process.env.OPENROUTER_API_KEY ||
@@ -64,6 +45,12 @@ function getApiBaseUrl(): string {
   );
 }
 
+// Agents and evaluation use the same provider; aliases keep call sites readable.
+const getAgentApiKey = getApiKey;
+const getAgentApiBaseUrl = getApiBaseUrl;
+const getEvaluationApiKey = getApiKey;
+const getEvaluationApiBaseUrl = getApiBaseUrl;
+
 export const API_CONFIG = {
   apiKey: getApiKey(),
   baseUrl: getApiBaseUrl(),
@@ -80,9 +67,9 @@ export const API_CONFIG = {
 
 // RAGAS evaluation configuration
 export const RAGAS_CONFIG = {
-  model: MODEL_CONFIG.EVALUATION_MODEL,  // MiniMax M2.5 via OpenCode Go
-  apiKey: getEvaluationApiKey(),  // OpenCode Go API key
-  baseUrl: getEvaluationApiBaseUrl(),  // OpenCode Go base URL
+  model: MODEL_CONFIG.EVALUATION_MODEL,
+  apiKey: getEvaluationApiKey(),
+  baseUrl: getEvaluationApiBaseUrl(),
   defaultMetrics: MODEL_CONFIG.DEFAULT_METRICS,
   timeout: 60, // seconds
   concurrencyLimit: 5,  // Max parallel evaluations

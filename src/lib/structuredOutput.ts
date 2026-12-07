@@ -1,0 +1,44 @@
+import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
+import type { BaseMessage } from "@langchain/core/messages";
+import { z } from "zod";
+import { retry } from "./retry";
+
+/**
+ * Runs `withStructuredOutput` with a retry around validation failures.
+ * Shared by every node that needs a typed LLM response.
+ */
+export async function invokeStructured<T>(
+  llm: BaseChatModel,
+  messages: BaseMessage[],
+  schema: z.ZodType<T>,
+  options: { name?: string; label?: string; maxAttempts?: number } = {}
+): Promise<T> {
+  const { name = "structuredOutput", label = "structuredOutput", maxAttempts = 2 } = options;
+
+  return retry(
+    async () => {
+      const structuredLlm = llm.withStructuredOutput(schema as any, {
+        name,
+        strict: false,
+      }) as any;
+      const result = await structuredLlm.invoke(messages as any);
+
+      if (!result || typeof result !== "object") {
+        throw new Error(`Invalid structure returned from ${name}`);
+      }
+
+      return result as T;
+    },
+    {
+      maxAttempts,
+      initialDelay: 500,
+      backoffMultiplier: 2,
+      onRetry: (attempt, error, delay) => {
+        console.log(
+          `[${label}] ${name} validation retry ${attempt}/${maxAttempts} after ${Math.round(delay)}ms due to:`,
+          error.message || error
+        );
+      },
+    }
+  );
+}

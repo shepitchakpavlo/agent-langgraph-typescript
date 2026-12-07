@@ -1,5 +1,8 @@
-import { StateGraph, END, START, MemorySaver } from "@langchain/langgraph";
+import { StateGraph, END, START } from "@langchain/langgraph";
 import { ToolNode, toolsCondition } from "@langchain/langgraph/prebuilt";
+import { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
+import fs from "fs";
+import path from "path";
 import { AgentStateAnnotation, NODES } from "./state";
 import { researchAgent, analystAgent, supervisor, writerAgent, factCheckerAgent } from "./nodes";
 import { webSearch } from "./tools/webSearch";
@@ -68,8 +71,16 @@ export const workflow = new StateGraph(AgentStateAnnotation)
   .addEdge(NODES.ANALYST, NODES.SUPERVISOR)
   .addEdge(NODES.WRITER, NODES.SUPERVISOR);
 
-// Compile the graph
-// Note: recursionLimit is set at invocation time via the SDK client or .invoke() call
+// Compile the graph.
+// Persistence: SQLite on disk so threads survive restarts. `langgraph dev`/Platform
+// inject their own checkpointer, so opt out there with CHECKPOINTER=memory.
+function buildCheckpointer() {
+  if (process.env.CHECKPOINTER === "memory") return undefined;
+  const dbPath = process.env.CHECKPOINT_DB_PATH ?? path.join(process.cwd(), "data", "checkpoints.sqlite");
+  fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+  return SqliteSaver.fromConnString(dbPath);
+}
+
 export const app = workflow.compile({
-  checkpointer: new MemorySaver(),
+  checkpointer: buildCheckpointer(),
 });

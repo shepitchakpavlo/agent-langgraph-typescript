@@ -67,7 +67,7 @@ export const saveMemoryTool = new DynamicTool({
       const existing = await checkExistingWithRetry(vectorStore, content);
       if (existing && existing.length > 0) {
         const [doc, score] = existing[0];
-        // LanceDB distance: lower is more similar. 0.1 is very close.
+        // Cosine distance (lib/memory.ts): 0.1 ≈ cosine similarity 0.9.
         if (score !== null && score < 0.1) {
           return "This information is already present in long-term memory. Skipping redundant save.";
         }
