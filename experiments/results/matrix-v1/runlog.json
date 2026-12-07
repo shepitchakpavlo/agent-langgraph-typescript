@@ -1,0 +1,392 @@
+[
+ {
+  "cell": [
+   "writer",
+   "ocg/mimo-v2.6-flash",
+   "low"
+  ],
+  "status": "ok",
+  "n": 8,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "analyst",
+   "ocg/mimo-v2.6-flash",
+   "low"
+  ],
+  "status": "ok",
+  "n": 6,
+  "fails": 1
+ },
+ {
+  "cell": [
+   "assessor",
+   "ocg/mimo-v2.6-flash",
+   "low"
+  ],
+  "status": "ok",
+  "n": 8,
+  "fails": 1
+ },
+ {
+  "cell": [
+   "writer",
+   "ocg/mimo-v2.6-flash",
+   "high"
+  ],
+  "status": "ok",
+  "n": 8,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "analyst",
+   "ocg/mimo-v2.6-flash",
+   "high"
+  ],
+  "status": "ok",
+  "n": 6,
+  "fails": 1
+ },
+ {
+  "cell": [
+   "assessor",
+   "ocg/mimo-v2.6-flash",
+   "high"
+  ],
+  "status": "ok",
+  "n": 8,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "writer",
+   "ocg/mimo-v2.6-flash",
+   "xhigh"
+  ],
+  "status": "ok",
+  "n": 8,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "analyst",
+   "ocg/mimo-v2.6-flash",
+   "xhigh"
+  ],
+  "status": "ok",
+  "n": 6,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "assessor",
+   "ocg/mimo-v2.6-flash",
+   "xhigh"
+  ],
+  "status": "ok",
+  "n": 8,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "writer",
+   "ocg/qwen3.8-flash",
+   "none"
+  ],
+  "status": "ok",
+  "n": 8,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "analyst",
+   "ocg/qwen3.8-flash",
+   "none"
+  ],
+  "status": "ok",
+  "n": 6,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "assessor",
+   "ocg/qwen3.8-flash",
+   "none"
+  ],
+  "status": "ok",
+  "n": 8,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "writer",
+   "ocg/qwen3.8-flash",
+   "low"
+  ],
+  "status": "ok",
+  "n": 8,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "analyst",
+   "ocg/qwen3.8-flash",
+   "low"
+  ],
+  "status": "ok",
+  "n": 6,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "assessor",
+   "ocg/qwen3.8-flash",
+   "low"
+  ],
+  "status": "ok",
+  "n": 8,
+  "fails": 2
+ },
+ {
+  "cell": [
+   "writer",
+   "ocg/qwen3.8-flash",
+   "high"
+  ],
+  "status": "ok",
+  "n": 8,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "analyst",
+   "ocg/qwen3.8-flash",
+   "high"
+  ],
+  "status": "ok",
+  "n": 6,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "assessor",
+   "ocg/qwen3.8-flash",
+   "high"
+  ],
+  "status": "ok",
+  "n": 8,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "writer",
+   "ocg/glm-5.3-flash",
+   "minimal"
+  ],
+  "status": "ok",
+  "n": 8,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "analyst",
+   "ocg/glm-5.3-flash",
+   "minimal"
+  ],
+  "status": "ok",
+  "n": 6,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "assessor",
+   "ocg/glm-5.3-flash",
+   "minimal"
+  ],
+  "status": "ok",
+  "n": 8,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "writer",
+   "ocg/glm-5.3-flash",
+   "medium"
+  ],
+  "status": "ok",
+  "n": 8,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "analyst",
+   "ocg/glm-5.3-flash",
+   "medium"
+  ],
+  "status": "ok",
+  "n": 6,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "assessor",
+   "ocg/glm-5.3-flash",
+   "medium"
+  ],
+  "status": "ok",
+  "n": 8,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "writer",
+   "ocg/glm-5.3-flash",
+   "xhigh"
+  ],
+  "status": "ok",
+  "n": 8,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "analyst",
+   "ocg/glm-5.3-flash",
+   "xhigh"
+  ],
+  "status": "ok",
+  "n": 6,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "assessor",
+   "ocg/glm-5.3-flash",
+   "xhigh"
+  ],
+  "status": "ok",
+  "n": 8,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "writer",
+   "ocg/deepseek-v4.1-flash",
+   "none"
+  ],
+  "status": "ok",
+  "n": 8,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "analyst",
+   "ocg/deepseek-v4.1-flash",
+   "none"
+  ],
+  "status": "ok",
+  "n": 6,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "assessor",
+   "ocg/deepseek-v4.1-flash",
+   "none"
+  ],
+  "status": "ok",
+  "n": 8,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "writer",
+   "ocg/deepseek-v4.1-flash",
+   "low"
+  ],
+  "status": "ok",
+  "n": 8,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "analyst",
+   "ocg/deepseek-v4.1-flash",
+   "low"
+  ],
+  "status": "ok",
+  "n": 6,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "assessor",
+   "ocg/deepseek-v4.1-flash",
+   "low"
+  ],
+  "status": "ok",
+  "n": 8,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "writer",
+   "ocg/deepseek-v4.1-flash",
+   "high"
+  ],
+  "status": "ok",
+  "n": 8,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "analyst",
+   "ocg/deepseek-v4.1-flash",
+   "high"
+  ],
+  "status": "ok",
+  "n": 6,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "assessor",
+   "ocg/deepseek-v4.1-flash",
+   "high"
+  ],
+  "status": "ok",
+  "n": 8,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "writer",
+   "ocg/deepseek-v4.1-flash",
+   "max"
+  ],
+  "status": "ok",
+  "n": 8,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "analyst",
+   "ocg/deepseek-v4.1-flash",
+   "max"
+  ],
+  "status": "ok",
+  "n": 6,
+  "fails": 0
+ },
+ {
+  "cell": [
+   "assessor",
+   "ocg/deepseek-v4.1-flash",
+   "max"
+  ],
+  "status": "ok",
+  "n": 8,
+  "fails": 0
+ }
+]

@@ -1,0 +1,89 @@
+{
+ "qualityCost": {
+  "writer": [
+   {
+    "model": "ocg/mimo-v2.6-flash",
+    "effort": "low",
+    "quality": 1,
+    "costUSD": 0.00369488,
+    "qualityPerUSD": 270.6447841337202
+   }
+  ],
+  "analyst": [
+   {
+    "model": "ocg/mimo-v2.6-flash",
+    "effort": "xhigh",
+    "quality": 1,
+    "costUSD": 0.0029113000000000003,
+    "qualityPerUSD": 343.48916291690995
+   }
+  ],
+  "assessor": [
+   {
+    "model": "ocg/mimo-v2.6-flash",
+    "effort": "low",
+    "quality": 0.5,
+    "costUSD": 0.0036426600000000003,
+    "qualityPerUSD": 137.26233027512862
+   },
+   {
+    "model": "ocg/mimo-v2.6-flash",
+    "effort": "high",
+    "quality": 0.625,
+    "costUSD": 0.0036717800000000004,
+    "qualityPerUSD": 170.21716987401203
+   },
+   {
+    "model": "ocg/mimo-v2.6-flash",
+    "effort": "xhigh",
+    "quality": 0.75,
+    "costUSD": 0.0036904,
+    "qualityPerUSD": 203.2300021677867
+   }
+  ]
+ },
+ "validityAdjusted": {
+  "writer": [
+   {
+    "model": "ocg/mimo-v2.6-flash",
+    "effort": "low",
+    "validQuality": 1,
+    "costUSD": 0.00369488
+   }
+  ],
+  "analyst": [
+   {
+    "model": "ocg/mimo-v2.6-flash",
+    "effort": "xhigh",
+    "validQuality": 0.833,
+    "costUSD": 0.0029113000000000003
+   },
+   {
+    "model": "ocg/glm-5.3-flash",
+    "effort": "minimal",
+    "validQuality": 1,
+    "costUSD": 0.0032171
+   }
+  ],
+  "assessor": [
+   {
+    "model": "ocg/mimo-v2.6-flash",
+    "effort": "low",
+    "validQuality": 0.438,
+    "costUSD": 0.0036426600000000003
+   },
+   {
+    "model": "ocg/mimo-v2.6-flash",
+    "effort": "high",
+    "validQuality": 0.625,
+    "costUSD": 0.0036717800000000004
+   },
+   {
+    "model": "ocg/mimo-v2.6-flash",
+    "effort": "xhigh",
+    "validQuality": 0.75,
+    "costUSD": 0.0036904
+   }
+  ]
+ }
+}

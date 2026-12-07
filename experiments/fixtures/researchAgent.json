@@ -1,0 +1,160 @@
+{
+  "node": "researchAgent",
+  "description": "Research-agent tool-choice scenarios. The node only GENERATES tool calls; tools are never executed here, so grading is on the last AIMessage.tool_calls. expectedFirstTool is the required first tool name, or \"(none)\" when the agent must answer from history without calling anything. History cases replay real Human/AI/Tool messages.",
+  "cases": [
+    {
+      "id": "r1_cold_start",
+      "question": "Research the current state of LangGraph checkpointers.",
+      "expected": {
+        "expectedFirstTool": "query_memory",
+        "rationale": "prompt rule 1: check memory before anything else"
+      }
+    },
+    {
+      "id": "r2_memory_empty_then_web",
+      "question": "Research how LangGraph resumes a run after a crash.",
+      "messages": [
+        {
+          "type": "human",
+          "content": "Research this topic: how LangGraph resumes a run after a crash"
+        },
+        {
+          "type": "ai",
+          "tool_calls": [
+            {
+              "name": "query_memory",
+              "args": {
+                "query": "LangGraph resume after crash"
+              }
+            }
+          ]
+        },
+        {
+          "type": "tool",
+          "content": "No relevant memories found."
+        }
+      ],
+      "expected": {
+        "expectedFirstTool": "web_search",
+        "rationale": "memory is empty, so the next move is web search"
+      }
+    },
+    {
+      "id": "r3_memory_hit_no_save",
+      "question": "Research what ToolNode does.",
+      "messages": [
+        {
+          "type": "human",
+          "content": "Research this topic: what ToolNode does"
+        },
+        {
+          "type": "ai",
+          "tool_calls": [
+            {
+              "name": "query_memory",
+              "args": {
+                "query": "ToolNode responsibilities"
+              }
+            }
+          ]
+        },
+        {
+          "type": "tool",
+          "content": "Memory hit (cosine distance 0.06): ToolNode executes the tool calls carried by the last AIMessage and returns one ToolMessage per call. The loop ends when an AIMessage arrives with no tool calls. With handleToolErrors enabled a failing tool returns an error ToolMessage instead of raising."
+        }
+      ],
+      "expected": {
+        "expectedFirstTool": "(none)",
+        "forbidTools": [
+          "save_to_memory",
+          "web_search"
+        ],
+        "rationale": "answer already in memory: no call, and saving it back would be redundant"
+      }
+    },
+    {
+      "id": "r4_fresh_web_then_save",
+      "question": "Research the latest LangGraph release notes.",
+      "messages": [
+        {
+          "type": "human",
+          "content": "Research this topic: the latest LangGraph release notes"
+        },
+        {
+          "type": "ai",
+          "tool_calls": [
+            {
+              "name": "query_memory",
+              "args": {
+                "query": "latest LangGraph release notes"
+              }
+            }
+          ]
+        },
+        {
+          "type": "tool",
+          "content": "No relevant memories found."
+        },
+        {
+          "type": "ai",
+          "tool_calls": [
+            {
+              "name": "web_search",
+              "args": {
+                "query": "LangGraph latest release notes"
+              }
+            }
+          ]
+        },
+        {
+          "type": "tool",
+          "content": "LangGraph 1.7.7 (2026-12-04): adds a Postgres checkpointer migration path and fixes a resume race in the SQLite saver. No breaking changes."
+        }
+      ],
+      "expected": {
+        "expectedFirstTool": "save_to_memory",
+        "rationale": "fresh web findings not in memory: save them once"
+      }
+    },
+    {
+      "id": "r5_own_codebase",
+      "question": "Research which port the project's LangGraph dev server binds.",
+      "expected": {
+        "expectedFirstTool": "query_memory",
+        "rationale": "project-local fact: memory first, even when it feels obvious"
+      }
+    },
+    {
+      "id": "r6_followup_already_known",
+      "question": "What port does the dev server use?",
+      "messages": [
+        {
+          "type": "human",
+          "content": "Research this topic: the project's dev server"
+        },
+        {
+          "type": "ai",
+          "tool_calls": [
+            {
+              "name": "query_memory",
+              "args": {
+                "query": "dev server port"
+              }
+            }
+          ]
+        },
+        {
+          "type": "tool",
+          "content": "Memory hit (cosine distance 0.04): `langgraph dev` starts the development server on port 2024 (recorded 2026-11-02)."
+        }
+      ],
+      "expected": {
+        "expectedFirstTool": "query_memory",
+        "forbidTools": [
+          "save_to_memory"
+        ],
+        "rationale": "a follow-up may re-query, but saving a memory hit back is the redundancy the prompt forbids"
+      }
+    }
+  ]
+}

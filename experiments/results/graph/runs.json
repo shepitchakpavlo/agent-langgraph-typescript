@@ -1,0 +1,350 @@
+{
+  "generatedAt": "2026-12-07T12:37:35.499Z",
+  "question": "How does the ReAct pattern work in AI agents?",
+  "questionIndex": 2,
+  "capUSD": 1,
+  "totalCostUSD": 0.01140834,
+  "runs": [
+    {
+      "config": "a",
+      "label": "deepseek-v4.1-flash / high (current default)",
+      "model": "ocg/deepseek-v4.1-flash",
+      "effort": "high",
+      "question": "How does the ReAct pattern work in AI agents?",
+      "questionIndex": 2,
+      "threadId": "graph-probe-a-1796646982358",
+      "ok": true,
+      "error": null,
+      "wallMs": 33535,
+      "sequence": [
+        "supervisor",
+        "researchAgent",
+        "tools",
+        "researchAgent",
+        "supervisor",
+        "researchAssessor",
+        "supervisor",
+        "analystAgent",
+        "supervisor",
+        "writerAgent",
+        "supervisor",
+        "factCheckerAgent",
+        "supervisor",
+        "finish"
+      ],
+      "nodeInvocations": {
+        "supervisor": 6,
+        "researchAgent": 2,
+        "tools": 1,
+        "researchAssessor": 1,
+        "analystAgent": 1,
+        "writerAgent": 1,
+        "factCheckerAgent": 1,
+        "finish": 1
+      },
+      "nodes": {
+        "supervisor": {
+          "calls": 0,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "reasoning": 0,
+          "cached": 0,
+          "llmMs": 0,
+          "wallMs": 68,
+          "costUSD": 0
+        },
+        "researchAgent": {
+          "calls": 2,
+          "tokensIn": 7910,
+          "tokensOut": 311,
+          "reasoning": 18,
+          "cached": 3840,
+          "llmMs": 5156,
+          "wallMs": 5189,
+          "costUSD": 0.0013731
+        },
+        "tools": {
+          "calls": 0,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "reasoning": 0,
+          "cached": 0,
+          "llmMs": 0,
+          "wallMs": 139,
+          "costUSD": 0
+        },
+        "researchAssessor": {
+          "calls": 1,
+          "tokensIn": 4165,
+          "tokensOut": 225,
+          "reasoning": 144,
+          "cached": 2048,
+          "llmMs": 4098,
+          "wallMs": 4120,
+          "costUSD": 0.00075975
+        },
+        "analystAgent": {
+          "calls": 1,
+          "tokensIn": 5298,
+          "tokensOut": 833,
+          "reasoning": 24,
+          "cached": 1152,
+          "llmMs": 12051,
+          "wallMs": 12062,
+          "costUSD": 0.0012945
+        },
+        "writerAgent": {
+          "calls": 1,
+          "tokensIn": 5854,
+          "tokensOut": 341,
+          "reasoning": 87,
+          "cached": 0,
+          "llmMs": 6500,
+          "wallMs": 6510,
+          "costUSD": 0.0010827
+        },
+        "factCheckerAgent": {
+          "calls": 1,
+          "tokensIn": 4507,
+          "tokensOut": 217,
+          "reasoning": 160,
+          "cached": 1280,
+          "llmMs": 5421,
+          "wallMs": 5439,
+          "costUSD": 0.00080625
+        },
+        "finish": {
+          "calls": 0,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "reasoning": 0,
+          "cached": 0,
+          "llmMs": 0,
+          "wallMs": 3,
+          "costUSD": 0
+        }
+      },
+      "llmCalls": 6,
+      "tokensIn": 27734,
+      "tokensOut": 1927,
+      "reasoning": 433,
+      "cached": 8320,
+      "costUSD": 0.0053162999999999995,
+      "verificationStatus": "verified",
+      "mode": "full",
+      "reportLength": 1002,
+      "toolErrors": [],
+      "at": "2026-12-07T12:36:55.893Z"
+    },
+    {
+      "config": "b",
+      "label": "mimo-v2.6-flash / low",
+      "model": "ocg/mimo-v2.6-flash",
+      "effort": "low",
+      "question": "How does the ReAct pattern work in AI agents?",
+      "questionIndex": 2,
+      "threadId": "graph-probe-b-1796647017129",
+      "ok": true,
+      "error": null,
+      "wallMs": 29157,
+      "sequence": [
+        "supervisor",
+        "researchAgent",
+        "tools",
+        "researchAgent",
+        "supervisor",
+        "researchAssessor",
+        "supervisor",
+        "writerAgent",
+        "supervisor",
+        "finish"
+      ],
+      "nodeInvocations": {
+        "supervisor": 4,
+        "researchAgent": 2,
+        "tools": 1,
+        "researchAssessor": 1,
+        "writerAgent": 1,
+        "finish": 1
+      },
+      "nodes": {
+        "supervisor": {
+          "calls": 0,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "reasoning": 0,
+          "cached": 0,
+          "llmMs": 0,
+          "wallMs": 48,
+          "costUSD": 0
+        },
+        "researchAgent": {
+          "calls": 2,
+          "tokensIn": 9329,
+          "tokensOut": 318,
+          "reasoning": 37,
+          "cached": 2432,
+          "llmMs": 14736,
+          "wallMs": 14780,
+          "costUSD": 0.0013951
+        },
+        "tools": {
+          "calls": 0,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "reasoning": 0,
+          "cached": 0,
+          "llmMs": 0,
+          "wallMs": 1673,
+          "costUSD": 0
+        },
+        "researchAssessor": {
+          "calls": 1,
+          "tokensIn": 4962,
+          "tokensOut": 56,
+          "reasoning": 17,
+          "cached": 1920,
+          "llmMs": 3097,
+          "wallMs": 3111,
+          "costUSD": 0.00071036
+        },
+        "writerAgent": {
+          "calls": 1,
+          "tokensIn": 8654,
+          "tokensOut": 324,
+          "reasoning": 33,
+          "cached": 0,
+          "llmMs": 9528,
+          "wallMs": 9538,
+          "costUSD": 0.0013022800000000003
+        },
+        "finish": {
+          "calls": 0,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "reasoning": 0,
+          "cached": 0,
+          "llmMs": 0,
+          "wallMs": 2,
+          "costUSD": 0
+        }
+      },
+      "llmCalls": 4,
+      "tokensIn": 22945,
+      "tokensOut": 698,
+      "reasoning": 87,
+      "cached": 4352,
+      "costUSD": 0.0034077400000000002,
+      "verificationStatus": "skipped",
+      "mode": "direct",
+      "reportLength": 1178,
+      "toolErrors": [],
+      "at": "2026-12-07T12:37:26.286Z"
+    },
+    {
+      "config": "c",
+      "label": "glm-5.3-flash / minimal",
+      "model": "ocg/glm-5.3-flash",
+      "effort": "minimal",
+      "question": "How does the ReAct pattern work in AI agents?",
+      "questionIndex": 2,
+      "threadId": "graph-probe-c-1796647047535",
+      "ok": true,
+      "error": null,
+      "wallMs": 7562,
+      "sequence": [
+        "supervisor",
+        "researchAgent",
+        "tools",
+        "researchAgent",
+        "supervisor",
+        "researchAssessor",
+        "supervisor",
+        "writerAgent",
+        "supervisor",
+        "finish"
+      ],
+      "nodeInvocations": {
+        "supervisor": 4,
+        "researchAgent": 2,
+        "tools": 1,
+        "researchAssessor": 1,
+        "writerAgent": 1,
+        "finish": 1
+      },
+      "nodes": {
+        "supervisor": {
+          "calls": 0,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "reasoning": 0,
+          "cached": 0,
+          "llmMs": 0,
+          "wallMs": 45,
+          "costUSD": 0
+        },
+        "researchAgent": {
+          "calls": 2,
+          "tokensIn": 7537,
+          "tokensOut": 192,
+          "reasoning": 3,
+          "cached": 2176,
+          "llmMs": 3006,
+          "wallMs": 3033,
+          "costUSD": 0.0012265499999999999
+        },
+        "tools": {
+          "calls": 0,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "reasoning": 0,
+          "cached": 0,
+          "llmMs": 0,
+          "wallMs": 99,
+          "costUSD": 0
+        },
+        "researchAssessor": {
+          "calls": 1,
+          "tokensIn": 4000,
+          "tokensOut": 31,
+          "reasoning": 0,
+          "cached": 1984,
+          "llmMs": 658,
+          "wallMs": 682,
+          "costUSD": 0.0006155
+        },
+        "writerAgent": {
+          "calls": 1,
+          "tokensIn": 4885,
+          "tokensOut": 219,
+          "reasoning": 0,
+          "cached": 0,
+          "llmMs": 3693,
+          "wallMs": 3698,
+          "costUSD": 0.00084225
+        },
+        "finish": {
+          "calls": 0,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "reasoning": 0,
+          "cached": 0,
+          "llmMs": 0,
+          "wallMs": 2,
+          "costUSD": 0
+        }
+      },
+      "llmCalls": 4,
+      "tokensIn": 16422,
+      "tokensOut": 442,
+      "reasoning": 3,
+      "cached": 4160,
+      "costUSD": 0.0026842999999999997,
+      "verificationStatus": "skipped",
+      "mode": "direct",
+      "reportLength": 859,
+      "toolErrors": [],
+      "at": "2026-12-07T12:37:35.097Z"
+    }
+  ]
+}

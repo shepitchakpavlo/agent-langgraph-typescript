@@ -11,7 +11,9 @@
     "dev": "npx @langchain/langgraph-cli dev",
     "test": "vitest run",
     "test:integration": "RAGAS_E2E=1 vitest run",
-    "eval": "tsx src/run-evaluation.ts"
+    "eval": "tsx src/run-evaluation.ts",
+    "exp:run": "tsx experiments/run-node.ts",
+    "exp:grade": "tsx experiments/grade.ts"
   },
   "bin": {
     "research-cli": "./dist/cli.js"

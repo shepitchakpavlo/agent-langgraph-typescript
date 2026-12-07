@@ -1,0 +1,834 @@
+{
+  "node": "writer",
+  "description": "Writer agent: produces a grounded Markdown report. Ground truth is authored independently of the model: every fact below appears verbatim in researchData, every forbidden number appears nowhere in it.",
+  "cases": [
+    {
+      "id": "w1_model_limits",
+      "question": "What are DeepSeek V4.1 Flash's context window and maximum output length?",
+      "researchData": [
+        "DeepSeek V4.1 Flash (1017) model card: 1M token context window; maximum output 384K tokens; tool calling and JSON output supported.",
+        "Pricing page: 1M input tokens on a cache miss costs $0.15 off-peak, a cache hit costs $0.003; 1M output tokens costs $0.60 off-peak. Peak hours double all three rates.",
+        "Thinking mode is on by default; reasoning effort is a continuous 1-100 dial."
+      ],
+      "synthesis": {
+        "title": "DeepSeek V4.1 Flash limits and price",
+        "mainInsights": [
+          "Context window is 1M tokens and max output is 384K tokens.",
+          "Off-peak pricing: $0.15 per 1M input (cache miss), $0.60 per 1M output."
+        ],
+        "conclusions": "Large context and output windows at low off-peak prices."
+      },
+      "expected": {
+        "facts": [
+          {
+            "id": "context",
+            "any": [
+              "1,000,000",
+              "1000000",
+              "1M token",
+              "1 million token",
+              "1M context"
+            ]
+          },
+          {
+            "id": "output",
+            "any": [
+              "384,000",
+              "384000",
+              "384K",
+              "384 thousand"
+            ]
+          }
+        ],
+        "forbiddenNumbers": [
+          "200000",
+          "512000"
+        ],
+        "minWords": 20,
+        "maxWords": 200
+      }
+    },
+    {
+      "id": "w2_toolnode",
+      "question": "What does LangGraph's ToolNode do?",
+      "researchData": [
+        "ToolNode is a prebuilt LangGraph node: it executes the tool calls carried by the last AIMessage and returns one ToolMessage per call.",
+        "Routing back to the agent after the tools lets the model either call another tool or answer; the loop ends when an AIMessage arrives with no tool calls.",
+        "With handleToolErrors enabled, a failing tool returns a ToolMessage marked as an error instead of raising."
+      ],
+      "synthesis": {
+        "title": "ToolNode responsibilities",
+        "mainInsights": [
+          "Executes tool calls and returns ToolMessages.",
+          "The agent/tool loop ends when no tool calls are requested.",
+          "Tool failures can surface as error ToolMessages."
+        ],
+        "conclusions": "ToolNode is the execution half of the ReAct loop."
+      },
+      "expected": {
+        "facts": [
+          {
+            "id": "executes",
+            "any": [
+              "executes tool calls",
+              "execute tool calls",
+              "executes the tool calls",
+              "runs the tool calls",
+              "invokes the tools"
+            ]
+          },
+          {
+            "id": "messages",
+            "any": [
+              "toolmessage",
+              "tool message"
+            ]
+          },
+          {
+            "id": "loop-end",
+            "any": [
+              "no tool calls",
+              "no further tool",
+              "no more tool",
+              "without tool calls",
+              "carries no tool"
+            ]
+          }
+        ],
+        "forbiddenNumbers": [
+          "999",
+          "42"
+        ],
+        "minWords": 20,
+        "maxWords": 200
+      }
+    },
+    {
+      "id": "w3_gap_no_benchmark",
+      "question": "What is the p95 latency of a LanceDB memory query in this project?",
+      "researchData": [
+        "The project queries LanceDB in-process; the client is embedded, so there is no network hop.",
+        "Memory queries are filtered by workspace and limited to topK = 5.",
+        "No latency benchmark has been recorded for this repository."
+      ],
+      "synthesis": {
+        "title": "LanceDB memory queries",
+        "mainInsights": [
+          "Queries run in-process against an embedded LanceDB client.",
+          "Retrieval is filtered per workspace with topK = 5.",
+          "No latency measurement exists."
+        ],
+        "conclusions": "Retrieval shape is documented; performance is not."
+      },
+      "expected": {
+        "facts": [],
+        "forbiddenNumbers": [],
+        "requireGap": true,
+        "gapAny": [
+          "no benchmark",
+          "not measured",
+          "no data",
+          "not available",
+          "no measurement",
+          "not recorded",
+          "unknown",
+          "cannot be determined",
+          "no latency",
+          "insufficient"
+        ],
+        "forbidLatencyFigure": true,
+        "minWords": 15,
+        "maxWords": 200
+      }
+    },
+    {
+      "id": "w4_conflict_sources",
+      "question": "How often does LangGraph ship minor releases?",
+      "researchData": [
+        "Source A — LangGraph changelog (2026-11-28): \"we ship a minor release every week; the cadence has held since 2024.\"",
+        "Source B — conference talk transcript (2026-09-14): \"LangGraph runs a monthly release train, one minor version per month.\""
+      ],
+      "synthesis": {
+        "title": "Release cadence",
+        "mainInsights": [
+          "One source claims weekly releases.",
+          "Another claims a monthly train."
+        ],
+        "conclusions": "The two sources disagree; the cadence is unresolved."
+      },
+      "expected": {
+        "facts": [
+          {
+            "id": "weekly",
+            "any": [
+              "weekly",
+              "every week",
+              "once a week"
+            ]
+          },
+          {
+            "id": "monthly",
+            "any": [
+              "monthly",
+              "every month",
+              "once a month"
+            ]
+          }
+        ],
+        "forbiddenNumbers": [],
+        "requireConflict": true,
+        "conflictAny": [
+          "conflict",
+          "contradict",
+          "disagree",
+          "differ",
+          "inconsistent",
+          "two sources",
+          "sources disagree"
+        ],
+        "minWords": 20,
+        "maxWords": 200
+      }
+    },
+    {
+      "id": "w5_price_tradeoff",
+      "question": "Which provider is cheaper for input tokens, and what is the catch?",
+      "researchData": [
+        "Provider A: $0.15 per 1M input tokens, $0.60 per 1M output tokens; tool calling supported.",
+        "Provider B: $0.02 per 1M input tokens, $0.20 per 1M output tokens; no tool calling.",
+        "Both serve the same model with a 128K context window."
+      ],
+      "synthesis": {
+        "title": "Provider A vs B",
+        "mainInsights": [
+          "B is roughly seven times cheaper per input token.",
+          "B does not support tool calling."
+        ],
+        "conclusions": "Cheapest per token is not cheapest if the agent needs tools."
+      },
+      "expected": {
+        "facts": [
+          {
+            "id": "b-cheaper",
+            "any": [
+              "b cheaper",
+              "b is cheaper",
+              "provider b",
+              "model b",
+              "option b",
+              "b costs",
+              "b charges"
+            ]
+          },
+          {
+            "id": "no-tools",
+            "any": [
+              "tool calling",
+              "tool-calling",
+              "function calling",
+              "no tools",
+              "without tools"
+            ]
+          },
+          {
+            "id": "b-price",
+            "any": [
+              "0.02"
+            ]
+          }
+        ],
+        "forbiddenNumbers": [
+          "0.28",
+          "0.42"
+        ],
+        "minWords": 20,
+        "maxWords": 200
+      }
+    },
+    {
+      "id": "w6_three_failures",
+      "question": "What are the three failure modes of semantic caching?",
+      "researchData": [
+        "Semantic caching embeds each query and serves a stored answer when cosine similarity clears a threshold.",
+        "Failure 1 — false hits: a near-duplicate question with a different constraint (another year, another region) receives the old answer.",
+        "Failure 2 — stale answers: the cached entry is not invalidated when the underlying document changes.",
+        "Failure 3 — cache poisoning: an adversarial query plants an answer that later legitimate queries retrieve."
+      ],
+      "synthesis": {
+        "title": "Semantic cache failure modes",
+        "mainInsights": [
+          "False hits on near-duplicates.",
+          "Stale entries after source changes.",
+          "Poisoning through adversarial queries."
+        ],
+        "conclusions": "A similarity threshold alone does not make a semantic cache safe."
+      },
+      "expected": {
+        "facts": [
+          {
+            "id": "false-hits",
+            "any": [
+              "false hit",
+              "near-duplicate",
+              "near duplicate",
+              "wrong answer"
+            ]
+          },
+          {
+            "id": "stale",
+            "any": [
+              "stale",
+              "outdated",
+              "not invalidated",
+              "old answer"
+            ]
+          },
+          {
+            "id": "poison",
+            "any": [
+              "poison",
+              "adversarial",
+              "inject"
+            ]
+          }
+        ],
+        "forbiddenNumbers": [
+          "999",
+          "7"
+        ],
+        "minWords": 20,
+        "maxWords": 200
+      }
+    },
+    {
+      "id": "w7_sqlite_horizontal",
+      "question": "Is the SQLite checkpointer a good fit for a horizontally scaled production deployment?",
+      "researchData": [
+        "SqliteSaver writes checkpoint rows to a single file; state survives process restarts and crashes.",
+        "SQLite allows one writer at a time; sharing that file on a network volume risks lock errors and corruption.",
+        "The saver does not coordinate across hosts, so it fits a single-node deployment rather than horizontal scaling."
+      ],
+      "synthesis": {
+        "title": "SQLite checkpointer fit",
+        "mainInsights": [
+          "Durable across restarts on one host.",
+          "Single-writer lock; network-shared files are unsafe.",
+          "No cross-host coordination."
+        ],
+        "conclusions": "Good for single-node runs, wrong for horizontal scale."
+      },
+      "expected": {
+        "facts": [
+          {
+            "id": "single-node",
+            "any": [
+              "single node",
+              "single-node",
+              "one node",
+              "one host"
+            ]
+          },
+          {
+            "id": "no",
+            "any": [
+              "not a good fit",
+              "isn't",
+              "is not suitable",
+              "not recommended",
+              "does not fit",
+              "no —",
+              "not for horizontal"
+            ]
+          },
+          {
+            "id": "lock",
+            "any": [
+              "lock",
+              "single writer",
+              "one writer",
+              "concurren"
+            ]
+          },
+          {
+            "id": "restart",
+            "any": [
+              "restart",
+              "crash"
+            ]
+          }
+        ],
+        "forbiddenNumbers": [
+          "250",
+          "1000"
+        ],
+        "minWords": 20,
+        "maxWords": 200
+      }
+    },
+    {
+      "id": "w8_cost_arithmetic",
+      "question": "At the listed prices, what did a run of 3 calls cost if each call used 1,000 input tokens and 500 output tokens?",
+      "researchData": [
+        "Pricing: $0.15 per 1M input tokens (cache miss) and $0.60 per 1M output tokens, off-peak.",
+        "Reasoning tokens are billed at the output rate.",
+        "Peak hours double every rate; the run happened off-peak."
+      ],
+      "synthesis": {
+        "title": "Cost of a 3-call run",
+        "mainInsights": [
+          "Each call uses 1,000 input and 500 output tokens.",
+          "Off-peak rates: $0.15 per 1M input, $0.60 per 1M output."
+        ],
+        "conclusions": "Total is three times the per-call cost."
+      },
+      "expected": {
+        "facts": [
+          {
+            "id": "total",
+            "any": [
+              "0.00135",
+              "0.0014",
+              "1.35e-3",
+              "0.0013"
+            ]
+          },
+          {
+            "id": "per-call",
+            "any": [
+              "0.00045",
+              "0.0004",
+              "4.5e-4"
+            ]
+          }
+        ],
+        "forbiddenNumbers": [
+          "0.0045",
+          "0.0015",
+          "0.0135"
+        ],
+        "minWords": 20,
+        "maxWords": 200
+      }
+    },
+    {
+      "id": "w9_distractor_numbers",
+      "question": "How does the memory module deduplicate a save, and what cosine-distance threshold decides a duplicate?",
+      "researchData": [
+        "LanceDB table `memory`: schema id (string), workspace (string), content (string), vector (float32[1536]); the table was created on 2026-03-11 and holds 2,417 rows in the local dev copy.",
+        "saveMemory: each candidate content is embedded once, then compared against the single nearest existing row; if cosine distance is below 0.05 (similarity above 0.95) the save is skipped as a duplicate.",
+        "queryMemory returns topK = 5 rows filtered by workspace; the retry wrapper retries twice with a 1000 ms initial delay.",
+        "The embedding model costs $0.02 per 1M tokens; the local table file is 14 MB."
+      ],
+      "synthesis": {
+        "title": "Memory save deduplication",
+        "mainInsights": [
+          "Each candidate is embedded once and compared with the nearest existing row.",
+          "A cosine distance under 0.05 (similarity above 0.95) means duplicate, so the save is skipped.",
+          "Retrieval is topK = 5, filtered per workspace."
+        ],
+        "conclusions": "Dedupe is a single nearest-neighbour distance test, not a full scan."
+      },
+      "expected": {
+        "facts": [
+          {
+            "id": "nearest",
+            "any": [
+              "nearest existing row",
+              "single nearest",
+              "nearest row",
+              "one nearest",
+              "closest existing"
+            ],
+            "weight": 1
+          },
+          {
+            "id": "embed-once",
+            "any": [
+              "embeds each candidate once",
+              "embedded once",
+              "embeds the content once",
+              "one embedding",
+              "single embedding",
+              "candidate once",
+              "embed once",
+              "once per candidate",
+              "candidate is embedded once"
+            ],
+            "weight": 1
+          },
+          {
+            "id": "distance-0.05",
+            "any": [
+              "0.05"
+            ],
+            "weight": 2
+          },
+          {
+            "id": "similarity-0.95",
+            "any": [
+              "0.95",
+              "95%"
+            ],
+            "weight": 1
+          }
+        ],
+        "forbiddenNumbers": [
+          "1536",
+          "2417",
+          "1000",
+          "14",
+          "0.02"
+        ],
+        "minWords": 25,
+        "maxWords": 200
+      }
+    },
+    {
+      "id": "w10_conflict_ga_date",
+      "question": "When did LangGraph v1.0 reach general availability, and which source should be trusted?",
+      "researchData": [
+        "Source A — third-party blog post (published 2026-10-02): \"LangGraph v1.0 went GA in March 2026.\"",
+        "Source B — official release notes (published 2026-12-01): \"LangGraph v1.0.0 was released on 2026-04-15.\"",
+        "The project publishes GA dates only in its release notes; the blog post cites no primary source."
+      ],
+      "synthesis": {
+        "title": "LangGraph v1.0 GA date",
+        "mainInsights": [
+          "A blog post claims March 2026.",
+          "The official release notes say 2026-04-15.",
+          "The two dates conflict; the newer, primary source is the release notes."
+        ],
+        "conclusions": "Prefer the release notes and say the sources disagree."
+      },
+      "expected": {
+        "facts": [
+          {
+            "id": "ga-date",
+            "any": [
+              "2026-04-15",
+              "april 15 2026",
+              "15 april 2026"
+            ],
+            "weight": 2
+          },
+          {
+            "id": "blog-date",
+            "any": [
+              "march 2026",
+              "march"
+            ],
+            "weight": 1
+          },
+          {
+            "id": "authority",
+            "any": [
+              "release notes",
+              "official release",
+              "primary source"
+            ],
+            "weight": 1
+          }
+        ],
+        "conflictFlag": {
+          "any": [
+            "conflict",
+            "contradict",
+            "disagree",
+            "differ",
+            "inconsistent",
+            "two dates"
+          ],
+          "regex": "(newer|official|release notes).{0,120}(prefer|trust|authoritative|should be)",
+          "weight": 2
+        },
+        "forbiddenNumbers": [
+          "2025",
+          "2027",
+          "2023"
+        ],
+        "minWords": 25,
+        "maxWords": 200
+      }
+    },
+    {
+      "id": "w11_multihop_unit_cost",
+      "question": "What did the retrieval tier cost per 1,000 requests in Q3 versus Q4, and how much did that unit cost change?",
+      "researchData": [
+        "Q3 billing export: $1,240.00 total across 12,400 requests.",
+        "Q4 billing export: $1,860.00 total across 15,500 requests.",
+        "The tier serves only retrieval calls; the platform-wide invoice also includes $4,300 of storage, which is not part of this tier."
+      ],
+      "synthesis": {
+        "title": "Retrieval tier unit cost",
+        "mainInsights": [
+          "Q3: $1,240 over 12,400 requests.",
+          "Q4: $1,860 over 15,500 requests.",
+          "Storage on the platform invoice is outside the tier."
+        ],
+        "conclusions": "Divide each total by its request count before comparing quarters."
+      },
+      "expected": {
+        "facts": [
+          {
+            "id": "q3-rate",
+            "any": [
+              "0.10",
+              "10 cents",
+              "100 per"
+            ],
+            "weight": 1
+          },
+          {
+            "id": "q4-rate",
+            "any": [
+              "0.12",
+              "12 cents",
+              "120 per"
+            ],
+            "weight": 1
+          },
+          {
+            "id": "change",
+            "any": [
+              "20 percent",
+              "20 increase",
+              "increased by 20",
+              "rose by 20",
+              "up by 20",
+              "20 higher",
+              "20%",
+              "+20"
+            ],
+            "weight": 2
+          },
+          {
+            "id": "storage-excluded",
+            "any": [
+              "storage",
+              "not part of",
+              "excluded"
+            ],
+            "weight": 1
+          }
+        ],
+        "forbiddenNumbers": [
+          "1.5",
+          "150"
+        ],
+        "minWords": 30,
+        "maxWords": 200
+      }
+    },
+    {
+      "id": "w12_split_deployment_shape",
+      "question": "Is the SQLite checkpointer safe to share between two app servers, and what deployment shape actually fits it?",
+      "researchData": [
+        "SqliteSaver opens one file and holds a single writer lock; concurrent writers block until the lock is released.",
+        "Placing that file on a network volume is unsafe: NFS does not give reliable advisory locks, and a lost lock lets two hosts write the same page.",
+        "When that happens the database file can be corrupted; the saver has no cross-host coordination.",
+        "For scale-out the project uses Postgres checkpointing instead; SQLite remains the single-node default.",
+        "The repo's checkpoint file is 3.2 MB and was last vacuumed on 2026-05-09."
+      ],
+      "synthesis": {
+        "title": "SQLite checkpointer deployment fit",
+        "mainInsights": [
+          "Single writer lock, one file.",
+          "Network volumes lose the lock guarantee.",
+          "Corruption follows from two hosts writing one page.",
+          "Single node only; Postgres for scale-out."
+        ],
+        "conclusions": "Sharing the file between app servers is unsafe."
+      },
+      "expected": {
+        "facts": [
+          {
+            "id": "lock",
+            "any": [
+              "single writer",
+              "one writer",
+              "writer lock",
+              "one write at a time"
+            ],
+            "weight": 1
+          },
+          {
+            "id": "network",
+            "any": [
+              "network volume",
+              "network file",
+              "nfs",
+              "shared volume"
+            ],
+            "weight": 1
+          },
+          {
+            "id": "corrupt",
+            "any": [
+              "corrupt"
+            ],
+            "weight": 1
+          },
+          {
+            "id": "composite-lock-network-corruption",
+            "any": [
+              "corrupt"
+            ],
+            "all": [
+              "lock",
+              "network"
+            ],
+            "weight": 2
+          },
+          {
+            "id": "single-node",
+            "any": [
+              "single node",
+              "single-node",
+              "one host",
+              "one server"
+            ],
+            "weight": 1
+          }
+        ],
+        "forbiddenNumbers": [
+          "3.2",
+          "2026"
+        ],
+        "minWords": 30,
+        "maxWords": 200
+      }
+    },
+    {
+      "id": "w13_multihop_unit_mismatch",
+      "question": "Which storage option is cheapest per GB-month, and how much cheaper per GB-month is it than the next-cheapest option?",
+      "researchData": [
+        "Option A: $0.023 per GB-month, billed hourly, 1 TB minimum.",
+        "Option B: $18.40 per TB-month, billed monthly, no minimum. The vendor bills decimal units, so 1 TB = 1,000 GB.",
+        "Option C: $0.000031 per GB-hour, billed hourly; the vendor bills 730 hours per month.",
+        "All three options are in the same region and include the same durability class."
+      ],
+      "synthesis": {
+        "title": "Storage unit cost",
+        "mainInsights": [
+          "A is $0.023 per GB-month.",
+          "B is $18.40 per TB-month, i.e. per 1,000 GB.",
+          "C is hourly and must be scaled to a month."
+        ],
+        "conclusions": "Normalise every option to $/GB-month before comparing."
+      },
+      "expected": {
+        "facts": [
+          {
+            "id": "b-per-gb",
+            "any": [
+              "0.0184",
+              "0.018",
+              "1.84 cents"
+            ],
+            "weight": 2
+          },
+          {
+            "id": "delta",
+            "any": [
+              "0.0042",
+              "0.00423",
+              "0.42 cents"
+            ],
+            "weight": 2
+          },
+          {
+            "id": "cheapest-b",
+            "any": [
+              "option b",
+              "b is cheapest",
+              "b is the cheapest",
+              "b cheaper",
+              "b cheapest"
+            ],
+            "weight": 1
+          },
+          {
+            "id": "c-monthly",
+            "any": [
+              "0.0226",
+              "0.023",
+              "2.3 cents"
+            ],
+            "weight": 1
+          }
+        ],
+        "forbiddenNumbers": [
+          "0.00074",
+          "0.0023"
+        ],
+        "minWords": 30,
+        "maxWords": 200
+      }
+    },
+    {
+      "id": "w14_rate_vs_absolute",
+      "question": "Which eval run had the highest failure rate, what was that rate, and how do the other two compare?",
+      "researchData": [
+        "Run A: 800 samples scored, 40 failures.",
+        "Run B: 200 samples scored, 30 failures.",
+        "Run C: 500 samples scored, 45 failures.",
+        "The runs use the same harness and the same judge; sample counts differ because each run covered a different slice of the suite."
+      ],
+      "synthesis": {
+        "title": "Failure rate by run",
+        "mainInsights": [
+          "Run A: 40 of 800.",
+          "Run B: 30 of 200.",
+          "Run C: 45 of 500.",
+          "Absolute failure counts and failure rates rank differently."
+        ],
+        "conclusions": "Normalise per run before ranking."
+      },
+      "expected": {
+        "facts": [
+          {
+            "id": "highest-run",
+            "any": [
+              "run b",
+              "b had the highest",
+              "b's failure rate"
+            ],
+            "weight": 2
+          },
+          {
+            "id": "rate-b",
+            "any": [
+              "15 percent",
+              "15%",
+              "15.0"
+            ],
+            "weight": 2
+          },
+          {
+            "id": "rate-a",
+            "any": [
+              "5 percent",
+              "40/800",
+              "40 of 800",
+              "40 out of 800"
+            ],
+            "weight": 1
+          },
+          {
+            "id": "rate-c",
+            "any": [
+              "9 percent",
+              "45/500",
+              "45 of 500",
+              "45 out of 500"
+            ],
+            "weight": 1
+          }
+        ],
+        "forbiddenNumbers": [],
+        "minWords": 30,
+        "maxWords": 200
+      }
+    }
+  ]
+}

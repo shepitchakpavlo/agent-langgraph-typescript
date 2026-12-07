@@ -1,0 +1,70 @@
+{
+  "currency": "USD",
+  "unit": "per 1M tokens",
+  "fetchedAt": "2026-12-07",
+  "sources": {
+    "models": "https://models.dev/api.json",
+    "crossCheck": "https://openrouter.ai/api/v1/models",
+    "vendor": "https://api-docs.deepseek.com/quick_start/pricing"
+  },
+  "notes": [
+    "Base fields are DeepSeek OFF-PEAK list prices as published by models.dev (provider opencode-go = what 9router bills: gateway usage.opencode.list_cost matches to the cent).",
+    "DeepSeek peak = 2x off-peak (vendor pricing page: peak 01:00-04:00 and 06:00-10:00 UTC, Mon-Fri). costUSD in sweeps uses base; costPeakUSD uses peakMultiplier.",
+    "Cost formula (from the harness spec): input*priceIn + (output + reasoning)*priceOut. reasoning bills at the output rate, so non-reasoning output = output - reasoning.",
+    "OpenRouter prices differ (it is a marketplace, not the vendor): kept under crossCheck for sanity only."
+  ],
+  "models": {
+    "ocg/deepseek-v4.1-flash": {
+      "provider": "opencode-go",
+      "providerModel": "deepseek-v4.1-flash",
+      "aliases": ["deepseek-v4.1-flash", "deepseek-flash", "deepseek-v4-flash"],
+      "in": 0.15,
+      "out": 0.6,
+      "cacheRead": 0.003,
+      "reasoningRate": "output",
+      "peakMultiplier": 2,
+      "crossCheck": {
+        "source": "openrouter: deepseek/deepseek-v4.1-flash",
+        "in": 0.0503,
+        "out": 0.48,
+        "cacheRead": 0.018
+      }
+    },
+    "ocg/deepseek-v4-pro": {
+      "provider": "opencode-go",
+      "providerModel": "deepseek-v4-pro",
+      "aliases": ["deepseek-v4-pro"],
+      "in": 0.66,
+      "out": 1.98,
+      "cacheRead": 0.022,
+      "reasoningRate": "output",
+      "peakMultiplier": 2,
+      "crossCheck": {
+        "source": "openrouter: deepseek/deepseek-v4-pro",
+        "in": 0.89,
+        "out": 1.5069,
+        "cacheRead": 0.2
+      }
+    },
+    "ocg/mimo-v2.6-flash": {
+      "provider": "opencode-go",
+      "providerModel": "mimo-v2.6-flash",
+      "aliases": ["mimo-v2.6-flash"],
+      "in": 0.14,
+      "out": 0.28,
+      "cacheRead": 0.0028,
+      "reasoningRate": "output",
+      "peakMultiplier": 1
+    },
+    "ocg/glm-5.3-flash": {
+      "provider": "opencode-go",
+      "providerModel": "glm-5.3-flash",
+      "aliases": ["glm-5.3-flash"],
+      "in": 0.15,
+      "out": 0.5,
+      "cacheRead": 0.003,
+      "reasoningRate": "output",
+      "peakMultiplier": 1
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+ "algorithm": "sha256",
+ "root": "/Users/pshepitchak/.hermes/cache/scratch/matrix-v2",
+ "files": {
+  "experiments/fixtures/writer.json": {
+   "sha256": "696ae2d60b6637a794dbacb9b5e3d8a4587f53159328a6ef44950c305b801a16",
+   "bytes": 25455
+  },
+  "experiments/fixtures/analyst.json": {
+   "sha256": "d0de78fdba1dee6986f6b4385b43b6521e5efb19a07cac0f250afbce76f2ce08",
+   "bytes": 13057
+  },
+  "experiments/fixtures/assessor.json": {
+   "sha256": "e62fb6d2297b256b28c23ecd45ac4dadbc0231fb6f20ae6aabd9e882a3095d3d",
+   "bytes": 3082
+  },
+  "experiments/fixtures/factChecker.json": {
+   "sha256": "54751851d22889e2818595e654d21d996e60a7dab0ff500d9b0ba0474787d4c6",
+   "bytes": 7122
+  },
+  "experiments/fixtures/researchAgent.json": {
+   "sha256": "c3ac36e8d7d6b8c90df59f55a8ba40621b7bab995066d0e56be89900e3fd2b5d",
+   "bytes": 4956
+  },
+  "experiments/run-node.ts": {
+   "sha256": "67e08de787c6b23de95ae866827de6004c6347844f9fc678b17f85ad4707369e",
+   "bytes": 9914
+  },
+  "experiments/grade.ts": {
+   "sha256": "1cb4f6d00c335cb9e9df1c133e1657fbd3f9c24e1184bda577755bb928a8f0fc",
+   "bytes": 16590
+  },
+  "experiments/prices.json": {
+   "sha256": "709b1f7eb1638053ea131791cc106b388100a21de03e0f5090a260afcd6c79f2",
+   "bytes": 2903
+  }
+ },
+ "note": "run-node.ts carries the experiment-only patch: 90 s call timeout + 2 retries on 429/5xx; prices.json gained the three non-DeepSeek models from experiments/recon/prices.json (models.dev opencode-go). Fixtures are byte-identical to the repo."
+}

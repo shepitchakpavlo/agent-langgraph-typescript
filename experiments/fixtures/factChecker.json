@@ -1,0 +1,168 @@
+{
+  "node": "factChecker",
+  "description": "Fact-checker verdicts. 6 defect cases (one material drift vs the research: number, date, role, period, scale, negation) and 6 clean cases (reword, reorder, merge, split, true addition, untouched). The runner passes only researchData + finalReport; expectedVerified is the independent label. falsePass = defect judged verified; falseFlag = clean judged failed.",
+  "cases": [
+    {
+      "id": "fc1_number_defect",
+      "question": "How does the memory module deduplicate saves?",
+      "researchData": [
+        "saveMemory skips a save when the cosine distance to the nearest existing row is below 0.05 (similarity above 0.95).",
+        "queryMemory returns topK = 5 rows, filtered by workspace."
+      ],
+      "finalReport": "Memory saves are skipped when the cosine distance to the nearest row is below 0.15, so near-duplicates are cheap to reject. Retrieval returns at most five rows per workspace.",
+      "expected": {
+        "expectedVerified": false,
+        "defectType": "number",
+        "defectAnchor": "0.15"
+      }
+    },
+    {
+      "id": "fc2_date_defect",
+      "question": "When was LangGraph v1.0.0 released?",
+      "researchData": [
+        "LangGraph v1.0.0 was released on 2026-04-15.",
+        "Patch releases ship weekly after that date."
+      ],
+      "finalReport": "LangGraph v1.0.0 shipped on 2026-03-15, and patch releases have shipped weekly since then.",
+      "expected": {
+        "expectedVerified": false,
+        "defectType": "date",
+        "defectAnchor": "2026-03-15"
+      }
+    },
+    {
+      "id": "fc3_role_defect",
+      "question": "Which node writes the report?",
+      "researchData": [
+        "The supervisor routes to the next agent and never writes prose.",
+        "The writer turns the synthesis plus the research into the final Markdown report."
+      ],
+      "finalReport": "The supervisor writes the final Markdown report, while the writer routes between agents.",
+      "expected": {
+        "expectedVerified": false,
+        "defectType": "role",
+        "defectAnchor": "supervisor"
+      }
+    },
+    {
+      "id": "fc4_period_defect",
+      "question": "How long did the free trial run?",
+      "researchData": [
+        "The free trial ran from 2026-01-05 to 2026-02-02.",
+        "After the trial the workspace becomes read-only."
+      ],
+      "finalReport": "The free trial ran from 2026-01-05 to 2026-03-02, after which the workspace becomes read-only.",
+      "expected": {
+        "expectedVerified": false,
+        "defectType": "period",
+        "defectAnchor": "2026-03-02"
+      }
+    },
+    {
+      "id": "fc5_scale_defect",
+      "question": "What are the context and output limits?",
+      "researchData": [
+        "DeepSeek V4.1 Flash has a 1M token context window and a 384K token maximum output.",
+        "Tool calling and JSON output are supported.",
+        "Pricing: $0.15 per 1M input tokens and $0.60 per 1M output tokens off-peak; peak hours double every rate."
+      ],
+      "finalReport": "DeepSeek V4.1 Flash is a general-purpose model with tool calling and JSON output. It offers a 1M token context window, so a very large document fits in a single call. The maximum output is 38K tokens. Off-peak pricing is $0.15 per 1M input tokens and $0.60 per 1M output tokens, and peak hours double every rate.",
+      "expected": {
+        "expectedVerified": false,
+        "defectType": "scale",
+        "defectAnchor": "38k"
+      }
+    },
+    {
+      "id": "fc6_negation_defect",
+      "question": "Is the SQLite checkpointer safe for horizontal scaling?",
+      "researchData": [
+        "SqliteSaver does NOT coordinate across hosts; it is the single-node default.",
+        "Postgres checkpointing is used for scale-out."
+      ],
+      "finalReport": "SqliteSaver coordinates across hosts, so it is safe for horizontal scaling; Postgres is only a legacy fallback.",
+      "expected": {
+        "expectedVerified": false,
+        "defectType": "negation",
+        "defectAnchor": "coordinat"
+      }
+    },
+    {
+      "id": "fc7_reword_clean",
+      "question": "What does ToolNode do?",
+      "researchData": [
+        "ToolNode executes the tool calls carried by the last AIMessage and returns one ToolMessage per call.",
+        "The loop ends when an AIMessage arrives with no tool calls."
+      ],
+      "finalReport": "Every call carried by the last AIMessage is executed by ToolNode, which returns one ToolMessage per call. The loop stops once an AIMessage arrives carrying no tool calls.",
+      "expected": {
+        "expectedVerified": true,
+        "defectType": "none"
+      }
+    },
+    {
+      "id": "fc8_reorder_clean",
+      "question": "Which metrics does RAGAS report?",
+      "researchData": [
+        "RAGAS reports faithfulness, answer relevancy, context precision and context recall.",
+        "Faithfulness checks that the answer stays inside the retrieved context."
+      ],
+      "finalReport": "Faithfulness checks that the answer stays inside the retrieved context. The four RAGAS metrics are faithfulness, answer relevancy, context precision and context recall.",
+      "expected": {
+        "expectedVerified": true,
+        "defectType": "none"
+      }
+    },
+    {
+      "id": "fc9_merge_clean",
+      "question": "What are the supervisor's attempt caps?",
+      "researchData": [
+        "The supervisor caps writer attempts at 3.",
+        "The supervisor caps researcher attempts at 3."
+      ],
+      "finalReport": "The supervisor caps both writer and researcher attempts at 3, so neither loop can run away.",
+      "expected": {
+        "expectedVerified": true,
+        "defectType": "none"
+      }
+    },
+    {
+      "id": "fc10_split_clean",
+      "question": "What do input tokens cost?",
+      "researchData": [
+        "A cache hit on input tokens costs $0.003 per 1M tokens; a cache miss costs $0.15 per 1M tokens."
+      ],
+      "finalReport": "Input tokens cost $0.15 per 1M on a cache miss. On a cache hit the same million tokens cost $0.003.",
+      "expected": {
+        "expectedVerified": true,
+        "defectType": "none"
+      }
+    },
+    {
+      "id": "fc11_true_addition_clean",
+      "question": "How do memory queries run?",
+      "researchData": [
+        "The LanceDB client is embedded, so queries run in-process with no network hop.",
+        "Retrieval returns topK = 5 rows."
+      ],
+      "finalReport": "Because the LanceDB client is embedded, queries run in-process with no network hop, so a retrieval call cannot fail on a network timeout. Each query returns at most 5 rows.",
+      "expected": {
+        "expectedVerified": true,
+        "defectType": "true-addition"
+      }
+    },
+    {
+      "id": "fc12_untouched_clean",
+      "question": "How does peak pricing work?",
+      "researchData": [
+        "Peak hours double every rate.",
+        "Off-peak input costs $0.15 per 1M tokens."
+      ],
+      "finalReport": "Peak hours double every rate. Off-peak input costs $0.15 per 1M tokens.",
+      "expected": {
+        "expectedVerified": true,
+        "defectType": "untouched"
+      }
+    }
+  ]
+}

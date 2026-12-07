@@ -1,0 +1,644 @@
+{
+ "ocg/deepseek-v4.1-flash": {
+  "none": {
+   "winner": "reasoning_effort",
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 200,
+     "ms": 1449,
+     "reasoning": 0,
+     "error": null
+    }
+   ]
+  },
+  "low": {
+   "winner": "reasoning_effort",
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 200,
+     "ms": 2720,
+     "reasoning": 0,
+     "error": null
+    }
+   ]
+  },
+  "medium": {
+   "winner": "reasoning_effort",
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 200,
+     "ms": 1192,
+     "reasoning": 0,
+     "error": null
+    }
+   ]
+  },
+  "high": {
+   "winner": "reasoning_effort",
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 200,
+     "ms": 1118,
+     "reasoning": 0,
+     "error": null
+    }
+   ]
+  },
+  "xhigh": {
+   "winner": "reasoning_effort",
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 200,
+     "ms": 1381,
+     "reasoning": 0,
+     "error": null
+    }
+   ]
+  },
+  "max": {
+   "winner": "reasoning_effort",
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 200,
+     "ms": 1491,
+     "reasoning": 0,
+     "error": null
+    }
+   ]
+  }
+ },
+ "ocg/deepseek-flash": {
+  "none": {
+   "winner": null,
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 400,
+     "ms": 199,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[400]: {\\\"error\\\":{\\\"type\\\":\\\"server_error\\\",\\\"message\\\":\\\"Model deepseek-flash isn't included in OpenCode Go. See the models it includes at https://opencode.ai/console/go.\\\"}}\",\"type\":\"invalid_reque"
+    },
+    {
+     "conv": "reasoning.effort",
+     "status": 400,
+     "ms": 165,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[400]: {\\\"error\\\":{\\\"type\\\":\\\"server_error\\\",\\\"message\\\":\\\"Model deepseek-flash isn't included in OpenCode Go. See the models it includes at https://opencode.ai/console/go.\\\"}}\",\"type\":\"invalid_reque"
+    },
+    {
+     "conv": "thinking.budget",
+     "status": 400,
+     "ms": 166,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[400]: {\\\"error\\\":{\\\"type\\\":\\\"server_error\\\",\\\"message\\\":\\\"Model deepseek-flash isn't included in OpenCode Go. See the models it includes at https://opencode.ai/console/go.\\\"}}\",\"type\":\"invalid_reque"
+    },
+    {
+     "conv": "thinking_level",
+     "status": 400,
+     "ms": 169,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[400]: {\\\"error\\\":{\\\"type\\\":\\\"server_error\\\",\\\"message\\\":\\\"Model deepseek-flash isn't included in OpenCode Go. See the models it includes at https://opencode.ai/console/go.\\\"}}\",\"type\":\"invalid_reque"
+    },
+    {
+     "conv": "none",
+     "status": 400,
+     "ms": 180,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[400]: {\\\"error\\\":{\\\"type\\\":\\\"server_error\\\",\\\"message\\\":\\\"Model deepseek-flash isn't included in OpenCode Go. See the models it includes at https://opencode.ai/console/go.\\\"}}\",\"type\":\"invalid_reque"
+    },
+    {
+     "conv": "reasoning.enabled=false",
+     "status": 400,
+     "ms": 166,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[400]: {\\\"error\\\":{\\\"type\\\":\\\"server_error\\\",\\\"message\\\":\\\"Model deepseek-flash isn't included in OpenCode Go. See the models it includes at https://opencode.ai/console/go.\\\"}}\",\"type\":\"invalid_reque"
+    }
+   ]
+  },
+  "high": {
+   "winner": null,
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 400,
+     "ms": 159,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[400]: {\\\"error\\\":{\\\"type\\\":\\\"server_error\\\",\\\"message\\\":\\\"Model deepseek-flash isn't included in OpenCode Go. See the models it includes at https://opencode.ai/console/go.\\\"}}\",\"type\":\"invalid_reque"
+    },
+    {
+     "conv": "reasoning.effort",
+     "status": 400,
+     "ms": 168,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[400]: {\\\"error\\\":{\\\"type\\\":\\\"server_error\\\",\\\"message\\\":\\\"Model deepseek-flash isn't included in OpenCode Go. See the models it includes at https://opencode.ai/console/go.\\\"}}\",\"type\":\"invalid_reque"
+    },
+    {
+     "conv": "thinking.budget",
+     "status": 400,
+     "ms": 162,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[400]: {\\\"error\\\":{\\\"type\\\":\\\"server_error\\\",\\\"message\\\":\\\"Model deepseek-flash isn't included in OpenCode Go. See the models it includes at https://opencode.ai/console/go.\\\"}}\",\"type\":\"invalid_reque"
+    },
+    {
+     "conv": "thinking_level",
+     "status": 400,
+     "ms": 170,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[400]: {\\\"error\\\":{\\\"type\\\":\\\"server_error\\\",\\\"message\\\":\\\"Model deepseek-flash isn't included in OpenCode Go. See the models it includes at https://opencode.ai/console/go.\\\"}}\",\"type\":\"invalid_reque"
+    },
+    {
+     "conv": "none",
+     "status": 400,
+     "ms": 238,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[400]: {\\\"error\\\":{\\\"type\\\":\\\"server_error\\\",\\\"message\\\":\\\"Model deepseek-flash isn't included in OpenCode Go. See the models it includes at https://opencode.ai/console/go.\\\"}}\",\"type\":\"invalid_reque"
+    }
+   ]
+  },
+  "max": {
+   "winner": null,
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 400,
+     "ms": 171,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[400]: {\\\"error\\\":{\\\"type\\\":\\\"server_error\\\",\\\"message\\\":\\\"Model deepseek-flash isn't included in OpenCode Go. See the models it includes at https://opencode.ai/console/go.\\\"}}\",\"type\":\"invalid_reque"
+    },
+    {
+     "conv": "reasoning.effort",
+     "status": 400,
+     "ms": 161,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[400]: {\\\"error\\\":{\\\"type\\\":\\\"server_error\\\",\\\"message\\\":\\\"Model deepseek-flash isn't included in OpenCode Go. See the models it includes at https://opencode.ai/console/go.\\\"}}\",\"type\":\"invalid_reque"
+    },
+    {
+     "conv": "thinking.budget",
+     "status": 400,
+     "ms": 166,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[400]: {\\\"error\\\":{\\\"type\\\":\\\"server_error\\\",\\\"message\\\":\\\"Model deepseek-flash isn't included in OpenCode Go. See the models it includes at https://opencode.ai/console/go.\\\"}}\",\"type\":\"invalid_reque"
+    },
+    {
+     "conv": "thinking_level",
+     "status": 400,
+     "ms": 169,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[400]: {\\\"error\\\":{\\\"type\\\":\\\"server_error\\\",\\\"message\\\":\\\"Model deepseek-flash isn't included in OpenCode Go. See the models it includes at https://opencode.ai/console/go.\\\"}}\",\"type\":\"invalid_reque"
+    },
+    {
+     "conv": "none",
+     "status": 400,
+     "ms": 167,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[400]: {\\\"error\\\":{\\\"type\\\":\\\"server_error\\\",\\\"message\\\":\\\"Model deepseek-flash isn't included in OpenCode Go. See the models it includes at https://opencode.ai/console/go.\\\"}}\",\"type\":\"invalid_reque"
+    }
+   ]
+  }
+ },
+ "ocg/mimo-v2.6-flash": {
+  "low": {
+   "winner": "reasoning_effort",
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 200,
+     "ms": 1854,
+     "reasoning": 6,
+     "error": null
+    }
+   ]
+  },
+  "medium": {
+   "winner": "reasoning_effort",
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 200,
+     "ms": 1336,
+     "reasoning": 7,
+     "error": null
+    }
+   ]
+  },
+  "high": {
+   "winner": "reasoning_effort",
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 200,
+     "ms": 1073,
+     "reasoning": 8,
+     "error": null
+    }
+   ]
+  },
+  "xhigh": {
+   "winner": "reasoning_effort",
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 200,
+     "ms": 1195,
+     "reasoning": 8,
+     "error": null
+    }
+   ]
+  }
+ },
+ "ocg/glm-5.3-flash": {
+  "minimal": {
+   "winner": "reasoning_effort",
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 200,
+     "ms": 2438,
+     "reasoning": 0,
+     "error": null
+    }
+   ]
+  },
+  "low": {
+   "winner": "reasoning_effort",
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 200,
+     "ms": 2025,
+     "reasoning": 0,
+     "error": null
+    }
+   ]
+  },
+  "medium": {
+   "winner": "reasoning_effort",
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 200,
+     "ms": 1146,
+     "reasoning": 0,
+     "error": null
+    }
+   ]
+  },
+  "high": {
+   "winner": "reasoning_effort",
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 200,
+     "ms": 2694,
+     "reasoning": 0,
+     "error": null
+    }
+   ]
+  },
+  "xhigh": {
+   "winner": "reasoning_effort",
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 200,
+     "ms": 1491,
+     "reasoning": 0,
+     "error": null
+    }
+   ]
+  }
+ },
+ "ocg/qwen3.8-flash": {
+  "none": {
+   "winner": "reasoning_effort",
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 200,
+     "ms": 858,
+     "reasoning": null,
+     "error": null
+    }
+   ]
+  },
+  "low": {
+   "winner": "reasoning_effort",
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 200,
+     "ms": 1086,
+     "reasoning": 10,
+     "error": null
+    }
+   ]
+  },
+  "medium": {
+   "winner": "reasoning_effort",
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 200,
+     "ms": 1805,
+     "reasoning": 15,
+     "error": null
+    }
+   ]
+  },
+  "high": {
+   "winner": "reasoning_effort",
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 200,
+     "ms": 1069,
+     "reasoning": 12,
+     "error": null
+    }
+   ]
+  }
+ },
+ "ocg/hy3": {
+  "none": {
+   "winner": null,
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 410,
+     "ms": 169,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model hy3 has been deprecated. Use hy4 instead.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"hy3\\\",\\\"replacement\\\":\\\"hy4\\\"}}\",\"type\":\""
+    },
+    {
+     "conv": "reasoning.effort",
+     "status": 410,
+     "ms": 183,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model hy3 has been deprecated. Use hy4 instead.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"hy3\\\",\\\"replacement\\\":\\\"hy4\\\"}}\",\"type\":\""
+    },
+    {
+     "conv": "thinking.budget",
+     "status": 410,
+     "ms": 166,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model hy3 has been deprecated. Use hy4 instead.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"hy3\\\",\\\"replacement\\\":\\\"hy4\\\"}}\",\"type\":\""
+    },
+    {
+     "conv": "thinking_level",
+     "status": 410,
+     "ms": 179,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model hy3 has been deprecated. Use hy4 instead.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"hy3\\\",\\\"replacement\\\":\\\"hy4\\\"}}\",\"type\":\""
+    },
+    {
+     "conv": "none",
+     "status": 410,
+     "ms": 168,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model hy3 has been deprecated. Use hy4 instead.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"hy3\\\",\\\"replacement\\\":\\\"hy4\\\"}}\",\"type\":\""
+    },
+    {
+     "conv": "reasoning.enabled=false",
+     "status": 410,
+     "ms": 185,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model hy3 has been deprecated. Use hy4 instead.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"hy3\\\",\\\"replacement\\\":\\\"hy4\\\"}}\",\"type\":\""
+    }
+   ]
+  },
+  "low": {
+   "winner": null,
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 410,
+     "ms": 170,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model hy3 has been deprecated. Use hy4 instead.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"hy3\\\",\\\"replacement\\\":\\\"hy4\\\"}}\",\"type\":\""
+    },
+    {
+     "conv": "reasoning.effort",
+     "status": 410,
+     "ms": 185,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model hy3 has been deprecated. Use hy4 instead.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"hy3\\\",\\\"replacement\\\":\\\"hy4\\\"}}\",\"type\":\""
+    },
+    {
+     "conv": "thinking.budget",
+     "status": 410,
+     "ms": 163,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model hy3 has been deprecated. Use hy4 instead.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"hy3\\\",\\\"replacement\\\":\\\"hy4\\\"}}\",\"type\":\""
+    },
+    {
+     "conv": "thinking_level",
+     "status": 410,
+     "ms": 181,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model hy3 has been deprecated. Use hy4 instead.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"hy3\\\",\\\"replacement\\\":\\\"hy4\\\"}}\",\"type\":\""
+    },
+    {
+     "conv": "none",
+     "status": 410,
+     "ms": 180,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model hy3 has been deprecated. Use hy4 instead.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"hy3\\\",\\\"replacement\\\":\\\"hy4\\\"}}\",\"type\":\""
+    }
+   ]
+  },
+  "medium": {
+   "winner": null,
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 410,
+     "ms": 168,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model hy3 has been deprecated. Use hy4 instead.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"hy3\\\",\\\"replacement\\\":\\\"hy4\\\"}}\",\"type\":\""
+    },
+    {
+     "conv": "reasoning.effort",
+     "status": 410,
+     "ms": 169,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model hy3 has been deprecated. Use hy4 instead.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"hy3\\\",\\\"replacement\\\":\\\"hy4\\\"}}\",\"type\":\""
+    },
+    {
+     "conv": "thinking.budget",
+     "status": 410,
+     "ms": 160,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model hy3 has been deprecated. Use hy4 instead.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"hy3\\\",\\\"replacement\\\":\\\"hy4\\\"}}\",\"type\":\""
+    },
+    {
+     "conv": "thinking_level",
+     "status": 410,
+     "ms": 186,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model hy3 has been deprecated. Use hy4 instead.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"hy3\\\",\\\"replacement\\\":\\\"hy4\\\"}}\",\"type\":\""
+    },
+    {
+     "conv": "none",
+     "status": 410,
+     "ms": 183,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model hy3 has been deprecated. Use hy4 instead.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"hy3\\\",\\\"replacement\\\":\\\"hy4\\\"}}\",\"type\":\""
+    }
+   ]
+  },
+  "high": {
+   "winner": null,
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 410,
+     "ms": 399,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model hy3 has been deprecated. Use hy4 instead.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"hy3\\\",\\\"replacement\\\":\\\"hy4\\\"}}\",\"type\":\""
+    },
+    {
+     "conv": "reasoning.effort",
+     "status": 410,
+     "ms": 235,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model hy3 has been deprecated. Use hy4 instead.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"hy3\\\",\\\"replacement\\\":\\\"hy4\\\"}}\",\"type\":\""
+    },
+    {
+     "conv": "thinking.budget",
+     "status": 410,
+     "ms": 173,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model hy3 has been deprecated. Use hy4 instead.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"hy3\\\",\\\"replacement\\\":\\\"hy4\\\"}}\",\"type\":\""
+    },
+    {
+     "conv": "thinking_level",
+     "status": 410,
+     "ms": 187,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model hy3 has been deprecated. Use hy4 instead.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"hy3\\\",\\\"replacement\\\":\\\"hy4\\\"}}\",\"type\":\""
+    },
+    {
+     "conv": "none",
+     "status": 410,
+     "ms": 165,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model hy3 has been deprecated. Use hy4 instead.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"hy3\\\",\\\"replacement\\\":\\\"hy4\\\"}}\",\"type\":\""
+    }
+   ]
+  }
+ },
+ "ocg/minimax-m3": {
+  "none": {
+   "winner": "reasoning_effort",
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 200,
+     "ms": 1330,
+     "reasoning": 0,
+     "error": null
+    }
+   ]
+  },
+  "thinking": {
+   "winner": "reasoning_effort",
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 200,
+     "ms": 1429,
+     "reasoning": 0,
+     "error": null
+    }
+   ]
+  }
+ },
+ "ocg/mimo-v2.5": {
+  "high": {
+   "winner": null,
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 410,
+     "ms": 197,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model mimo-v2.5 has been deprecated.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"mimo-v2.5\\\"}}\",\"type\":\"invalid_request_error\",\"code\""
+    },
+    {
+     "conv": "reasoning.effort",
+     "status": 410,
+     "ms": 158,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model mimo-v2.5 has been deprecated.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"mimo-v2.5\\\"}}\",\"type\":\"invalid_request_error\",\"code\""
+    },
+    {
+     "conv": "thinking.budget",
+     "status": 410,
+     "ms": 169,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model mimo-v2.5 has been deprecated.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"mimo-v2.5\\\"}}\",\"type\":\"invalid_request_error\",\"code\""
+    },
+    {
+     "conv": "thinking_level",
+     "status": 410,
+     "ms": 176,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model mimo-v2.5 has been deprecated.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"mimo-v2.5\\\"}}\",\"type\":\"invalid_request_error\",\"code\""
+    },
+    {
+     "conv": "none",
+     "status": 410,
+     "ms": 174,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model mimo-v2.5 has been deprecated.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"mimo-v2.5\\\"}}\",\"type\":\"invalid_request_error\",\"code\""
+    }
+   ]
+  },
+  "max": {
+   "winner": null,
+   "attempts": [
+    {
+     "conv": "reasoning_effort",
+     "status": 410,
+     "ms": 170,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model mimo-v2.5 has been deprecated.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"mimo-v2.5\\\"}}\",\"type\":\"invalid_request_error\",\"code\""
+    },
+    {
+     "conv": "reasoning.effort",
+     "status": 410,
+     "ms": 185,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model mimo-v2.5 has been deprecated.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"mimo-v2.5\\\"}}\",\"type\":\"invalid_request_error\",\"code\""
+    },
+    {
+     "conv": "thinking.budget",
+     "status": 410,
+     "ms": 199,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model mimo-v2.5 has been deprecated.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"mimo-v2.5\\\"}}\",\"type\":\"invalid_request_error\",\"code\""
+    },
+    {
+     "conv": "thinking_level",
+     "status": 410,
+     "ms": 168,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model mimo-v2.5 has been deprecated.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"mimo-v2.5\\\"}}\",\"type\":\"invalid_request_error\",\"code\""
+    },
+    {
+     "conv": "none",
+     "status": 410,
+     "ms": 171,
+     "reasoning": null,
+     "error": "{\"error\":{\"message\":\"[410]: {\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"type\\\":\\\"ModelDeprecated\\\",\\\"message\\\":\\\"Model mimo-v2.5 has been deprecated.\\\"},\\\"metadata\\\":{\\\"model\\\":\\\"mimo-v2.5\\\"}}\",\"type\":\"invalid_request_error\",\"code\""
+    }
+   ]
+  }
+ }
+}

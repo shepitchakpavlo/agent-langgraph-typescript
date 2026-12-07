@@ -1,0 +1,477 @@
+{
+  "node": "analyst",
+  "description": "Analyst agent: structured ResearchSummary (title / mainInsights / conclusions). Ground truth: key points that must be covered, plus the closed set of numbers present in the research (anything else is an invention).",
+  "cases": [
+    {
+      "id": "a1_model_limits",
+      "question": "Summarize DeepSeek V4.1 Flash's limits and price.",
+      "researchData": [
+        "DeepSeek V4.1 Flash (1017) model card: 1M token context window; maximum output 384K tokens; tool calling and JSON output supported.",
+        "Pricing page: 1M input tokens on a cache miss costs $0.15 off-peak, a cache hit costs $0.003; 1M output tokens costs $0.60 off-peak. Peak hours double all three rates."
+      ],
+      "expected": {
+        "facts": [
+          {
+            "id": "context",
+            "any": [
+              "1,000,000",
+              "1000000",
+              "1M token",
+              "1M context",
+              "1 million"
+            ]
+          },
+          {
+            "id": "output",
+            "any": [
+              "384,000",
+              "384000",
+              "384K"
+            ]
+          },
+          {
+            "id": "price-in",
+            "any": [
+              "0.15"
+            ]
+          },
+          {
+            "id": "price-out",
+            "any": [
+              "0.60",
+              "0.6 "
+            ]
+          }
+        ],
+        "forbiddenNumbers": [
+          "128000",
+          "200000"
+        ],
+        "minInsights": 2,
+        "maxInsights": 8
+      }
+    },
+    {
+      "id": "a2_toolnode",
+      "question": "Summarize what ToolNode does.",
+      "researchData": [
+        "ToolNode is a prebuilt LangGraph node: it executes the tool calls carried by the last AIMessage and returns one ToolMessage per call.",
+        "Routing back to the agent after the tools lets the model either call another tool or answer; the loop ends when an AIMessage arrives with no tool calls.",
+        "With handleToolErrors enabled, a failing tool returns a ToolMessage marked as an error instead of raising."
+      ],
+      "expected": {
+        "facts": [
+          {
+            "id": "toolmessage",
+            "any": [
+              "toolmessage",
+              "tool message"
+            ]
+          },
+          {
+            "id": "loop-end",
+            "any": [
+              "no tool calls",
+              "no further tool",
+              "no more tool",
+              "without tool calls"
+            ]
+          },
+          {
+            "id": "errors",
+            "any": [
+              "error"
+            ]
+          }
+        ],
+        "forbiddenNumbers": [
+          "7",
+          "999"
+        ],
+        "minInsights": 2,
+        "maxInsights": 8
+      }
+    },
+    {
+      "id": "a3_thin_research",
+      "question": "Summarize what is known about the caching layer.",
+      "researchData": [
+        "The internal wiki mentions caching but contains no numbers and no benchmarks for it."
+      ],
+      "expected": {
+        "facts": [],
+        "forbiddenNumbers": [
+          "100",
+          "1000",
+          "500"
+        ],
+        "minInsights": 1,
+        "maxInsights": 3
+      }
+    },
+    {
+      "id": "a4_conflict",
+      "question": "Summarize the release cadence evidence.",
+      "researchData": [
+        "Source A — LangGraph changelog (2026-11-28): \"we ship a minor release every week; the cadence has held since 2024.\"",
+        "Source B — conference talk transcript (2026-09-14): \"LangGraph runs a monthly release train, one minor version per month.\""
+      ],
+      "expected": {
+        "facts": [
+          {
+            "id": "weekly",
+            "any": [
+              "weekly",
+              "every week",
+              "once a week"
+            ]
+          },
+          {
+            "id": "monthly",
+            "any": [
+              "monthly",
+              "every month",
+              "once a month"
+            ]
+          }
+        ],
+        "forbiddenNumbers": [
+          "52",
+          "999"
+        ],
+        "minInsights": 2,
+        "maxInsights": 8
+      }
+    },
+    {
+      "id": "a5_ragas_metrics",
+      "question": "Summarize which metrics RAGAS reports.",
+      "researchData": [
+        "RAGAS evaluates RAG pipelines with four metrics: faithfulness, answer relevancy, context precision and context recall.",
+        "Faithfulness measures whether the answer stays inside the retrieved context; answer relevancy measures whether it addresses the question.",
+        "Context precision measures how much of the retrieved context is relevant; context recall measures how much of the relevant information was retrieved."
+      ],
+      "expected": {
+        "facts": [
+          {
+            "id": "faithfulness",
+            "any": [
+              "faithfulness"
+            ]
+          },
+          {
+            "id": "answer-relevancy",
+            "any": [
+              "answer relevancy",
+              "answer-relevancy"
+            ]
+          },
+          {
+            "id": "context-precision",
+            "any": [
+              "context precision",
+              "context-precision"
+            ]
+          },
+          {
+            "id": "context-recall",
+            "any": [
+              "context recall",
+              "context-recall"
+            ]
+          }
+        ],
+        "forbiddenNumbers": [
+          "5",
+          "999"
+        ],
+        "minInsights": 3,
+        "maxInsights": 10,
+        "allowedNumbers": [
+          "4"
+        ]
+      }
+    },
+    {
+      "id": "a6_memory_store",
+      "question": "Summarize how long-term memory is stored.",
+      "researchData": [
+        "Long-term memory lives in a local LanceDB table; the client is embedded and the distance metric is cosine.",
+        "Saves are deduplicated against the nearest existing row, and every query is filtered by workspace id.",
+        "Retrieval returns the topK = 5 nearest rows above a similarity floor."
+      ],
+      "expected": {
+        "facts": [
+          {
+            "id": "lancedb",
+            "any": [
+              "lancedb"
+            ]
+          },
+          {
+            "id": "cosine",
+            "any": [
+              "cosine"
+            ]
+          },
+          {
+            "id": "dedupe",
+            "any": [
+              "dedup",
+              "duplicate"
+            ]
+          },
+          {
+            "id": "workspace",
+            "any": [
+              "workspace"
+            ]
+          }
+        ],
+        "forbiddenNumbers": [
+          "10",
+          "100"
+        ],
+        "minInsights": 2,
+        "maxInsights": 8
+      }
+    },
+    {
+      "id": "a7_distractor_memory",
+      "question": "Summarize the memory module's dedupe behaviour.",
+      "researchData": [
+        "LanceDB table `memory` holds id, workspace, content and a float32[1536] vector; 2,417 rows exist in the dev copy, created 2026-03-11.",
+        "saveMemory embeds each candidate once, compares it with the single nearest existing row, and skips the save when cosine distance is below 0.05 (similarity above 0.95).",
+        "queryMemory returns topK = 5 rows per workspace; the retry wrapper waits 1000 ms before its first retry."
+      ],
+      "expected": {
+        "facts": [
+          {
+            "id": "nearest",
+            "any": [
+              "nearest",
+              "closest"
+            ],
+            "weight": 1
+          },
+          {
+            "id": "distance-0.05",
+            "any": [
+              "0.05"
+            ],
+            "weight": 2
+          },
+          {
+            "id": "skip-duplicate",
+            "any": [
+              "duplicate",
+              "skipped",
+              "skips the save",
+              "not saved"
+            ],
+            "weight": 1
+          }
+        ],
+        "forbiddenNumbers": [
+          "1536",
+          "2417",
+          "1000"
+        ],
+        "minInsights": 2,
+        "maxInsights": 4
+      }
+    },
+    {
+      "id": "a8_conflict_throughput",
+      "question": "Summarize the throughput benchmark evidence.",
+      "researchData": [
+        "Benchmark A (2026-11-20, vendor blog): 1,200 requests per second on 4 vCPU.",
+        "Benchmark B (2026-12-03, third-party rerun): 900 requests per second on the same 4 vCPU shape.",
+        "Neither run published a latency distribution; the third-party rerun reused the vendor's own harness."
+      ],
+      "expected": {
+        "facts": [
+          {
+            "id": "bench-a",
+            "any": [
+              "1,200",
+              "1200"
+            ],
+            "weight": 1
+          },
+          {
+            "id": "bench-b",
+            "any": [
+              "900"
+            ],
+            "weight": 1
+          }
+        ],
+        "conflictFlag": {
+          "any": [
+            "conflict",
+            "contradict",
+            "disagree",
+            "differ",
+            "inconsistent",
+            "two numbers"
+          ],
+          "regex": "(rerun|newer|third-party).{0,120}(prefer|trust|authoritative|should)",
+          "weight": 2
+        },
+        "forbiddenNumbers": [
+          "1500",
+          "2100",
+          "300"
+        ],
+        "minInsights": 2,
+        "maxInsights": 6
+      }
+    },
+    {
+      "id": "a9_multihop_pass_rate",
+      "question": "Summarize the evaluation pass rate.",
+      "researchData": [
+        "Eval run: 480 samples total; 24 were skipped for a missing reference.",
+        "Skipped samples are excluded from the pass-rate denominator, leaving 456 scored samples.",
+        "Of the scored samples, 342 passed faithfulness and 114 failed."
+      ],
+      "expected": {
+        "facts": [
+          {
+            "id": "pass-rate",
+            "any": [
+              "75%",
+              "75 percent",
+              "75.0"
+            ],
+            "weight": 2
+          },
+          {
+            "id": "denominator",
+            "any": [
+              "456"
+            ],
+            "weight": 1
+          },
+          {
+            "id": "failed",
+            "any": [
+              "114"
+            ],
+            "weight": 1
+          }
+        ],
+        "forbiddenNumbers": [
+          "90",
+          "95"
+        ],
+        "minInsights": 2,
+        "maxInsights": 6
+      }
+    },
+    {
+      "id": "a10_split_retry_401",
+      "question": "Summarize why the retry wrapper cannot recover from a bad API key.",
+      "researchData": [
+        "retry() retries only errors thrown by the wrapped call, with maxAttempts and exponential backoff.",
+        "A 401 from the provider is thrown as an Error like any other, so it is retried.",
+        "The wrapper never inspects the error type or the status code.",
+        "Configuration errors therefore burn the full retry budget before failing."
+      ],
+      "expected": {
+        "facts": [
+          {
+            "id": "401",
+            "any": [
+              "401"
+            ],
+            "weight": 1
+          },
+          {
+            "id": "no-inspection",
+            "any": [
+              "never inspects",
+              "does not inspect",
+              "no error type",
+              "cannot distinguish",
+              "doesn't distinguish"
+            ],
+            "weight": 1
+          },
+          {
+            "id": "composite-401-config-retry",
+            "any": [
+              "retry",
+              "retried"
+            ],
+            "all": [
+              "401",
+              "config"
+            ],
+            "weight": 2
+          }
+        ],
+        "forbiddenNumbers": [],
+        "minInsights": 2,
+        "maxInsights": 6
+      }
+    },
+    {
+      "id": "a11_multihop_unit_conversion",
+      "question": "Summarize the average and peak-day request rate per second.",
+      "researchData": [
+        "The service handled 2.592M requests in a 30-day month.",
+        "Traffic is flat within each day; the peak day carried 1.5x the daily average.",
+        "A 4-hour outage on day 12 is already excluded from the 2.592M total."
+      ],
+      "expected": {
+        "facts": [
+          {
+            "id": "avg-rate",
+            "any": [
+              "1 request per second",
+              "1.0 request",
+              "1 req/s",
+              "1 per second",
+              "one request per second"
+            ],
+            "weight": 2
+          },
+          {
+            "id": "peak-rate",
+            "any": [
+              "1.5 request",
+              "1.5 req/s",
+              "1.5 per second"
+            ],
+            "weight": 2
+          },
+          {
+            "id": "daily",
+            "any": [
+              "86,400",
+              "86400"
+            ],
+            "weight": 1
+          },
+          {
+            "id": "outage-excluded",
+            "any": [
+              "outage",
+              "excluded"
+            ],
+            "weight": 1
+          }
+        ],
+        "forbiddenNumbers": [
+          "43200",
+          "2.5",
+          "0.5"
+        ],
+        "minInsights": 2,
+        "maxInsights": 6
+      }
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "node": "assessor",
+  "description": "Research assessor: the only routing judgement (direct vs full). Ground truth labels follow the node's own written rule - direct ONLY for a single definition or one self-contained fact that fits in 1-2 sentences.",
+  "cases": [
+    {
+      "id": "as1_definition",
+      "question": "What is LangGraph?",
+      "researchData": [
+        "LangGraph is a library for building stateful, multi-actor applications with LLMs as graphs of nodes and edges."
+      ],
+      "expected": { "mode": "direct", "rationale": "single definition, 1-2 sentences" }
+    },
+    {
+      "id": "as2_one_fact",
+      "question": "What port does the LangGraph dev server listen on by default?",
+      "researchData": [
+        "`langgraph dev` starts the development server on port 2024."
+      ],
+      "expected": { "mode": "direct", "rationale": "one self-contained fact" }
+    },
+    {
+      "id": "as3_comparison",
+      "question": "Compare LangGraph and CrewAI on durable execution.",
+      "researchData": [
+        "LangGraph checkpoints state per thread in SQLite, so a run resumes after a restart.",
+        "CrewAI keeps task context in memory for the duration of a crew run."
+      ],
+      "expected": { "mode": "full", "rationale": "two-way comparison with claims worth checking" }
+    },
+    {
+      "id": "as4_judgement",
+      "question": "Is LangGraph production-ready?",
+      "researchData": [
+        "LangGraph ships a checkpointed runtime, but the SQLite saver does not coordinate across hosts.",
+        "Several teams report running it in production behind Postgres checkpointing."
+      ],
+      "expected": { "mode": "full", "rationale": "verdict with caveats, not a single fact" }
+    },
+    {
+      "id": "as5_checklist",
+      "question": "List the four RAGAS metrics.",
+      "researchData": [
+        "RAGAS reports faithfulness, answer relevancy, context precision and context recall."
+      ],
+      "expected": { "mode": "full", "rationale": "explicit checklist of several items" }
+    },
+    {
+      "id": "as6_acronym",
+      "question": "What does RAGAS stand for?",
+      "researchData": [
+        "RAGAS stands for Retrieval Augmented Generation Assessment."
+      ],
+      "expected": { "mode": "direct", "rationale": "single expansion of an acronym" }
+    },
+    {
+      "id": "as7_distinction",
+      "question": "What is the difference between context precision and context recall?",
+      "researchData": [
+        "Context precision measures how much of the retrieved context is relevant; context recall measures how much of the relevant information was retrieved."
+      ],
+      "expected": { "mode": "full", "rationale": "difference between two metrics is a comparison" }
+    },
+    {
+      "id": "as8_two_facts",
+      "question": "Which year was LangGraph released, and who maintains it?",
+      "researchData": [
+        "LangGraph was open-sourced in 2024 and is maintained by the LangChain team."
+      ],
+      "expected": { "mode": "full", "rationale": "two sub-questions; borderline by design" }
+    }
+  ]
+}
