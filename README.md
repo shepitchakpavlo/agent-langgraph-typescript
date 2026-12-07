@@ -87,7 +87,7 @@ yarn eval
 - `src/state.ts`: State definition using `Annotation.Root`.
 - `src/nodes/`: Agent implementations (`supervisor`, `researchAgent`, `analystAgent`, `factCheckerAgent`, `writerAgent`).
 - `src/tools/`: Tool definitions (`webSearch`, `queryMemory`, `saveMemory`, `ragasEvaluation`).
-- `src/lib/memory.ts`: LanceDB vector store configuration using OpenRouter embeddings (`google/gemini-embedding-001`).
+- `src/lib/memory.ts`: Direct LanceDB store (cosine distance) using OpenRouter embeddings (`openai/text-embedding-3-small`).
 - `src/schemas/`: Zod schemas for structured output.
 
 ## Core Technologies
@@ -95,6 +95,7 @@ yarn eval
 - **LangGraph (@langchain/langgraph)**: Orchestration framework.
 - **LangChain (@langchain/openai, @langchain/core)**: Used for LLM interaction and message schemas.
 - **Tavily (@langchain/tavily)**: Used for real-time web search.
-- **OpenRouter**: API gateway for `openai/gpt-4o-mini` and `google/gemini-embedding-001`.
+- **OpenRouter**: API gateway for `deepseek/deepseek-chat` and `openai/text-embedding-3-small`.
 - **LanceDB**: Local vector database for long-term memory.
-- **Yarn PnP**: Dependency management.
+- **SQLite**: Durable graph checkpoints (`data/checkpoints.sqlite`).
+- **Yarn 4 (node-modules linker)**: Dependency management.
