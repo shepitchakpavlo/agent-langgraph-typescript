@@ -36,7 +36,7 @@ The application uses **LangGraph** to orchestrate a research workflow:
 
 15/15 queries scored, 0 errors, overall 0.7571 (`yarn eval`).
 
-Full evaluation: see [`EVALUATION.md`](./EVALUATION.md) and [`evaluation-report.json`](./evaluation-report.json).
+Full per-sample results: [`evaluation-report.json`](./evaluation-report.json) (`yarn eval` regenerates it).
 
 ## Prerequisites
 
