@@ -3,6 +3,7 @@ import { AgentState } from "../state";
 import { llm } from "../llm";
 import { FactCheckReportSchema } from "../schemas/factCheckReport";
 import { invokeStructured } from "../lib/structuredOutput";
+import { truncate } from "../lib/truncate";
 
 /**
  * Fact-Checker Agent: Verifies the final report against research data.
@@ -16,8 +17,8 @@ export async function factCheckerAgent(state: AgentState): Promise<Partial<Agent
     };
   }
 
-  const researchContext = state.researchData.join("\n\n---\n\n").substring(0, 20000);
-  const reportToVerify = state.finalReport.substring(0, 8000);
+  const researchContext = truncate(state.researchData.join("\n\n---\n\n"), 20000, "fact-check research");
+  const reportToVerify = truncate(state.finalReport, 8000, "fact-check report");
 
   const report = await invokeStructured(
     llm,

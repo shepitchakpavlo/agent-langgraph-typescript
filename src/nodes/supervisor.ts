@@ -1,96 +1,73 @@
-import { SystemMessage } from "@langchain/core/messages";
-import { z } from "zod";
-import { llm } from "../llm";
-import { invokeStructured } from "../lib/structuredOutput";
-import { AgentState, ROUTING_OPTIONS } from "../state";
+import { AgentState, NODES } from "../state";
 
 /**
- * Supervisor: Routes the workflow based on explicit state data.
- * Enhanced to pass the LLM all the information it needs to distinguish
- * between failed fact-checks (contradictions vs. missing data)
- * and incorporates attempt counters for loop prevention.
+ * Supervisor: a deterministic state → next-node table.
+ *
+ * No LLM here. An LLM router working from prose rules invents rules the prompt
+ * never gave (it exited the graph before a report existed) and decides the same
+ * state differently across runs. Ambiguity is confined to `researchAssessor`.
+ *
+ * Attempt counters are incremented on dispatch — the exact place the cap is
+ * checked — so the node↔tools research loop cannot overshoot them.
  */
-export async function supervisor(state: AgentState): Promise<Partial<AgentState>> {
-  // Check attempt limits first - hard stop if exceeded
-  if (state.writerAttempts >= state.maxAttempts && state.verificationStatus === "failed") {
+export function supervisor(state: AgentState): Partial<AgentState> {
+  const contradictions = (state.factCheckReport?.failedClaims ?? []).filter(
+    (claim) => claim.status === "failed"
+  ).length;
+
+  /** Cap exhausted: ship what we have, but never claim it is clean. */
+  const forcedFinish = (): Partial<AgentState> => {
     console.log(
-      `[SUPERVISOR] Writer hit max attempts (${state.writerAttempts}/${state.maxAttempts}). Forcing completion.`
+      `[SUPERVISOR] Attempt caps hit (writer ${state.writerAttempts}/${state.maxAttempts}, ` +
+        `researcher ${state.researcherAttempts}/${state.maxAttempts}). Finishing unverified.`
     );
-    return {
-      nextAgent: "FINISH",
-      messages: [
-        ...state.messages,
-      ],
-    };
-  }
-
-  if (state.researcherAttempts >= state.maxAttempts && state.verificationStatus === "failed") {
-    console.log(
-      `[SUPERVISOR] Researcher hit max attempts (${state.researcherAttempts}/${state.maxAttempts}). Moving to writer.`
-    );
-    return {
-      nextAgent: "writerAgent",
-    };
-  }
-
-  const routingSchema = z.object({
-    nextAgent: z.enum(ROUTING_OPTIONS).describe("The next agent to act, or FINISH to exit."),
-    reasoning: z.string().describe("Brief explanation of why this agent was chosen."),
-  });
-
-  // Build detailed state summary with explicit fact-check breakdown
-  let factCheckBreakdown = "";
-  if (state.factCheckReport && state.verificationStatus === "failed") {
-    const failedClaims = state.factCheckReport.failedClaims?.filter(c => c.status === "failed") || [];
-    const unverifiableClaims = state.factCheckReport.failedClaims?.filter(c => c.status === "unverifiable") || [];
-    
-    factCheckBreakdown = `\n- CONTRADICTIONS (claims that conflict with research): ${failedClaims.length}`;
-    if (failedClaims.length > 0) {
-      factCheckBreakdown += `\n  Examples: ${failedClaims.slice(0, 2).map(c => `"${c.claim}"`).join(", ")}`;
-    }
-    
-    factCheckBreakdown += `\n- UNVERIFIABLE (claims lacking supporting data): ${unverifiableClaims.length}`;
-    if (unverifiableClaims.length > 0) {
-      factCheckBreakdown += `\n  Examples: ${unverifiableClaims.slice(0, 2).map(c => `"${c.claim}"`).join(", ")}`;
-    }
-  }
-
-  const stateSummary = `
-CURRENT STATE:
-- Research data gathered: ${state.researchData.length > 0 ? `Yes (${state.researchData.length} items)` : "No"}
-- Analysis synthesized: ${state.synthesis ? "Yes" : "No"}
-- Report written: ${state.finalReport ? "Yes" : "No"}
-- Verification status: ${state.verificationStatus}
-- Writer attempts: ${state.writerAttempts}/${state.maxAttempts}
-- Researcher attempts: ${state.researcherAttempts}/${state.maxAttempts}${factCheckBreakdown}
-`;
-
-  const response = await invokeStructured(
-    llm,
-    [
-      new SystemMessage(
-        "You are a supervisor. Based on the CURRENT STATE, decide the next step.\n\n" +
-        "**ROUTING RULES (based on state):**\n" +
-        "- No research data → researchAgent\n" +
-        "- Has research, no analysis → analystAgent\n" +
-        "- Has analysis, no report → writerAgent\n" +
-        "- Has report, not verified → factCheckerAgent\n" +
-        "- Verification FAILED with CONTRADICTIONS (writer error) → writerAgent (fix the claims)\n" +
-        "- Verification FAILED with UNVERIFIABLE (missing data) → researchAgent (gather more info)\n" +
-        "- Verification PASSED → FINISH\n\n" +
-        "Respond with JSON: { \"nextAgent\": \"agentName\", \"reasoning\": \"why this choice\" }\n" +
-        "Valid agents: FINISH, researchAgent, analystAgent, writerAgent, factCheckerAgent"
-      ),
-      new SystemMessage(stateSummary),
-      ...state.messages.slice(-4), // Only last 4 messages for context
-    ],
-    routingSchema,
-    { name: "routing", label: "supervisor" }
-  );
-
-  console.log(`[SUPERVISOR] → ${response.nextAgent}: ${response.reasoning}`);
-
-  return {
-    nextAgent: response.nextAgent,
+    return { nextAgent: "FINISH", verificationStatus: "unverified" };
   };
+
+  // 1. A report exists — decide whether it can ship.
+  if (state.finalReport) {
+    if (
+      state.mode === "direct" ||
+      state.verificationStatus === "verified" ||
+      state.verificationStatus === "skipped" ||
+      state.verificationStatus === "unverified"
+    ) {
+      return { nextAgent: "FINISH" };
+    }
+    if (state.verificationStatus === "pending") {
+      return { nextAgent: NODES.FACT_CHECKER };
+    }
+
+    // verificationStatus === "failed"
+    if (contradictions > 0) {
+      // Writer contradicted the research → make it fix the claims.
+      if (state.writerAttempts >= state.maxAttempts) return forcedFinish();
+      return { nextAgent: NODES.WRITER, writerAttempts: state.writerAttempts + 1 };
+    }
+    // Only unverifiable claims → data is missing, gather more.
+    if (state.researcherAttempts >= state.maxAttempts) return forcedFinish();
+    return { nextAgent: NODES.RESEARCHER, researcherAttempts: state.researcherAttempts + 1 };
+  }
+
+  // 2. No report, no research.
+  if (state.researchData.length === 0) {
+    if (state.researcherAttempts >= state.maxAttempts) {
+      if (state.writerAttempts >= state.maxAttempts) return forcedFinish();
+      return { nextAgent: NODES.WRITER, writerAttempts: state.writerAttempts + 1 };
+    }
+    return { nextAgent: NODES.RESEARCHER, researcherAttempts: state.researcherAttempts + 1 };
+  }
+
+  // 3. Research in hand, pipeline shape undecided → ask the one honest LLM
+  //    question: does this research already answer the question as-is?
+  if (!state.mode) {
+    return { nextAgent: NODES.ASSESSOR };
+  }
+
+  // 4. Full pipeline: analyse once, then write.
+  if (state.mode === "full" && !state.synthesis) {
+    return { nextAgent: NODES.ANALYST };
+  }
+  if (state.writerAttempts >= state.maxAttempts) return forcedFinish();
+  return { nextAgent: NODES.WRITER, writerAttempts: state.writerAttempts + 1 };
 }

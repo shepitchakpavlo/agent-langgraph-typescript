@@ -1,6 +1,7 @@
 import { AIMessage, HumanMessage, SystemMessage } from "@langchain/core/messages";
 import { AgentState } from "../state";
 import { llm } from "../llm";
+import { truncate } from "../lib/truncate";
 
 /**
  * Writer Agent: Converts synthesized analysis and research into a polished Markdown report.
@@ -8,7 +9,7 @@ import { llm } from "../llm";
  */
 export async function writerAgent(state: AgentState): Promise<Partial<AgentState>> {
   const synthesisJson = JSON.stringify(state.synthesis, null, 2);
-  const rawResearch = state.researchData.join("\n\n---\n\n");
+  const rawResearch = truncate(state.researchData.join("\n\n---\n\n"), 12000, "writer research");
   const originalQuestion = state.userInput || "this topic";
   
   const response = await llm.invoke([
@@ -25,7 +26,7 @@ export async function writerAgent(state: AgentState): Promise<Partial<AgentState
     new HumanMessage(
       `Question: "${originalQuestion}"\n\n` +
       `SYNTHESIS (summary):\n${synthesisJson}\n\n` +
-      `RAW RESEARCH (use specific facts):\n${rawResearch.substring(0, 12000)}\n\n` +
+      `RAW RESEARCH (use specific facts):\n${rawResearch}\n\n` +
       `Write a response that is BOTH relevant to the question AND grounded in the research.`
     ),
   ]);
@@ -35,6 +36,5 @@ export async function writerAgent(state: AgentState): Promise<Partial<AgentState
   return {
     finalReport: report,
     messages: [new AIMessage(`Report complete:\n\n${report}`)],
-    writerAttempts: state.writerAttempts + 1,
   };
 }

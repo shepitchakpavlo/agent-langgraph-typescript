@@ -84,7 +84,7 @@ export function getEmbeddingsConfig(): EndpointConfig {
 export const RAGAS_CONFIG = {
   model: MODEL_CONFIG.EVALUATION_MODEL,
   defaultMetrics: MODEL_CONFIG.DEFAULT_METRICS,
-  timeout: 60, // seconds
+  timeout: 180, // per-operation seconds; long reports + a slow judge exceed 120s in the tail
   concurrencyLimit: 5,  // Max parallel evaluations
   scoreThresholds: {
     good: 0.7,

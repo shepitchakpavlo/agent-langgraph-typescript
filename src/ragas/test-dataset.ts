@@ -151,6 +151,38 @@ export const testDataset: RagasSample[] = [
     answer: 'A production-ready RAG system needs robust error handling with retries, monitoring for latency/cost/quality metrics, and scalability considerations including vector database performance and API rate limiting.',
     reference: 'Production RAG systems require error handling, comprehensive monitoring, scalability planning, and quality assurance through evaluation metrics.',
   },
+  // Synthesis questions: these need the analyst + fact-check path, not a single
+  // search snippet. Keep the mix so `yarn eval` exercises both modes.
+  {
+    question:
+      'Compare LangGraph, CrewAI and AutoGen for a production multi-agent research pipeline: which gives durable execution state, and what does each trade away?',
+    reference:
+      'LangGraph provides durable, checkpointed state with graph-based control flow; CrewAI optimises for role-based crews with less low-level control; AutoGen centres on conversational multi-agent patterns. Each trades control for convenience to a different degree.',
+  },
+  {
+    question:
+      'What should a team monitor in a production RAG system, and which signals catch retrieval regressions before users notice them?',
+    reference:
+      'Monitor retrieval quality (context precision/recall, hit rate), generation quality (faithfulness, answer relevancy), latency, cost per query and error rates. Retrieval-level signals — falling precision, empty or low-similarity hits — catch regressions before answer quality visibly drops.',
+  },
+  {
+    question:
+      'How should chunk size and overlap be chosen for technical documentation, and what breaks when they are chosen badly?',
+    reference:
+      'Choose chunk size by the smallest self-contained unit of meaning (typically a section or paragraph), with modest overlap to preserve boundary context. Too-small chunks lose context and fragment answers; too-large chunks dilute embeddings and flood the prompt with irrelevant text.',
+  },
+  {
+    question:
+      'Which caching layers pay off in an LLM agent system, and what is the failure mode of each one?',
+    reference:
+      'Exact-match result caching is cheap but rarely hits; semantic caching raises hit rates but risks serving a near-miss answer; prompt-prefix caching cuts cost and latency but only for stable prefixes; tool/embedding caching avoids recomputation but can serve stale data.',
+  },
+  {
+    question:
+      'Why can an agent loop overshoot its attempt cap, and how should the cap be enforced?',
+    reference:
+      'If the counter increments inside the looping agent node but the cap is checked in the supervisor, one logical round can add several increments and the cap is bypassed. Enforce it where the work is dispatched — increment and check at the same point — and count rounds, not node runs.',
+  },
 ];
 
 export const testDatasetSimple = testDataset.map((sample) => ({

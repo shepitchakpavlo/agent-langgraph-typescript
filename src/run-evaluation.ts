@@ -1,165 +1,239 @@
 import 'dotenv/config';
 import { app } from './graph';
 import { RagasAdapter, RagasSample } from './ragas/adapter';
+import { cacheKey, readCached, sourceFingerprint, writeCached } from './ragas/evalCache';
 import { testDataset } from './ragas/test-dataset';
+import { requireFinalReport, type VerificationStatus } from './state';
 import { HumanMessage } from '@langchain/core/messages';
 import { RAGAS_CONFIG, GRAPH_CONFIG } from './config';
 import fs from 'fs/promises';
 import path from 'path';
 
-interface EvaluationResult {
+/** null means the metric was not computed — never fold that into 0.0. */
+type MetricScores = Record<string, number | null>;
+
+interface GraphRun {
   index: number;
   question: string;
-  expectedAnswer: string;
-  actualAnswer: string;
-  retrievedContext: string[];
-  ragasScores: Record<string, number>;
+  reference: string;
+  answer: string;
+  context: string[];
   latencyMs: number;
+  /** verified / unverified / skipped, or 'unknown' for cache entries written before it was stored. */
+  verificationStatus: VerificationStatus | 'unknown';
   error?: string;
 }
 
-async function processSample(
-  sample: RagasSample,
-  index: number,
-  ragasAdapter: RagasAdapter
-): Promise<EvaluationResult> {
-  const logPrefix = `[${index + 1}/${testDataset.length}]`;
-  console.log(`${logPrefix} Starting: "${sample.question?.substring(0, 50)}..."`);
+interface EvaluationResult extends GraphRun {
+  ragasScores: MetricScores;
+}
+
+/** One graph invocation (or a cache hit) for a single dataset question. */
+async function runGraph(sample: RagasSample, index: number, total: number): Promise<GraphRun> {
+  const logPrefix = `[${index + 1}/${total}]`;
+  const question = sample.question || '';
+  console.log(`${logPrefix} Starting: "${question.substring(0, 50)}..."`);
+
+  const base = {
+    index,
+    question,
+    reference: sample.reference || '',
+    answer: '',
+    context: [] as string[],
+    latencyMs: 0,
+    verificationStatus: 'unknown' as const,
+  };
 
   try {
-    const startTime = Date.now();
+    const key = cacheKey(question, await sourceFingerprint());
+    const cached = await readCached(key);
 
+    if (cached) {
+      const context = cached.researchData as string[];
+      console.log(`${logPrefix} ⚡ Cache hit (${context.length} chunks)`);
+      return {
+        ...base,
+        answer: cached.finalReport,
+        context,
+        verificationStatus: (cached.verificationStatus as VerificationStatus | undefined) ?? 'unknown',
+      };
+    }
+
+    const startTime = Date.now();
     const result = await app.invoke(
-      {
-        messages: [new HumanMessage(sample.question || '')],
-        userInput: sample.question,
-      },
+      { messages: [new HumanMessage(question)], userInput: question },
       {
         configurable: { thread_id: `eval-${Date.now()}-${index}` },
         recursionLimit: GRAPH_CONFIG.recursionLimit,
       }
     );
-
     const latencyMs = Date.now() - startTime;
-    const actualAnswer = result.finalReport || 'No answer generated';
-    const retrievedContext = result.researchData || [];
 
-    console.log(`${logPrefix} ✅ Graph done (${(latencyMs / 1000).toFixed(1)}s, ${retrievedContext.length} chunks)`);
+    // Throws if the graph ended without a report — never substitute a placeholder.
+    const { report: answer, verificationStatus } = requireFinalReport(result);
+    const context = result.researchData ?? [];
+    console.log(
+      `${logPrefix} ✅ Graph done (${(latencyMs / 1000).toFixed(1)}s, ${context.length} chunks, ${verificationStatus})`
+    );
 
-    const ragasSample: RagasSample = {
-      question: sample.question,
-      context: retrievedContext,
-      answer: actualAnswer,
-      reference: sample.reference,
-    };
+    // Cache only successful graph runs; errored invocations throw above.
+    await writeCached(key, { finalReport: answer, researchData: context, verificationStatus });
 
-    const ragasResults = await ragasAdapter.evaluate([ragasSample]);
-
-    const ragasScores: Record<string, number> = {};
-    for (const [metric, scores] of Object.entries(ragasResults.metrics)) {
-      ragasScores[metric] = scores.mean ?? 0;
-    }
-
-    const scoresStr = Object.entries(ragasScores)
-      .map(([m, s]) => `${m.split('_')[0]}:${s.toFixed(2)}`)
-      .join(' ');
-    console.log(`${logPrefix} 📊 RAGAS: ${scoresStr}`);
-
-    return {
-      index,
-      question: sample.question || '',
-      expectedAnswer: sample.reference || '',
-      actualAnswer,
-      retrievedContext,
-      ragasScores,
-      latencyMs,
-    };
+    return { ...base, answer, context, latencyMs, verificationStatus };
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);
-    console.error(`${logPrefix} ❌ Error: ${errorMessage.substring(0, 100)}`);
-
-    return {
-      index,
-      question: sample.question || '',
-      expectedAnswer: sample.reference || '',
-      actualAnswer: '',
-      retrievedContext: [],
-      ragasScores: {},
-      latencyMs: 0,
-      error: errorMessage,
-    };
+    console.error(`${logPrefix} ❌ Error: ${errorMessage.substring(0, 120)}`);
+    return { ...base, error: errorMessage };
   }
 }
 
-async function runInParallel(
+/** Runs graph invocations in waves; each wave shares one thread budget. */
+async function runGraphs(
   samples: RagasSample[],
-  ragasAdapter: RagasAdapter,
   concurrency: number
-): Promise<EvaluationResult[]> {
-  const results: EvaluationResult[] = [];
-
+): Promise<GraphRun[]> {
+  const runs: GraphRun[] = [];
   for (let i = 0; i < samples.length; i += concurrency) {
-    const batch = samples.slice(i, i + concurrency);
-    const batchResults = await Promise.all(
-      batch.map((sample, batchIndex) => 
-        processSample(sample, i + batchIndex, ragasAdapter)
-      )
+    const wave = samples.slice(i, i + concurrency);
+    runs.push(...(await Promise.all(wave.map((s, j) => runGraph(s, i + j, samples.length)))));
+  }
+  return runs.sort((a, b) => a.index - b.index);
+}
+
+function scoresOf(perSample: Record<string, number | null> | undefined): MetricScores {
+  if (!perSample) return {};
+  return Object.fromEntries(Object.entries(perSample).map(([metric, value]) => [metric, value ?? null]));
+}
+
+/**
+ * Score every successful run in ONE Python process: one interpreter start, and
+ * RAGAS can pack all samples × metrics into a single worker pool. A failed batch
+ * degrades to per-sample evaluation instead of losing the whole run.
+ */
+async function scoreRuns(
+  runs: GraphRun[],
+  adapter: RagasAdapter
+): Promise<Map<number, MetricScores>> {
+  const scored = new Map<number, MetricScores>();
+  const scorable = runs.filter((run) => !run.error);
+  if (scorable.length === 0) return scored;
+
+  const toSample = (run: GraphRun): RagasSample => ({
+    question: run.question,
+    context: run.context,
+    answer: run.answer,
+    reference: run.reference || undefined,
+  });
+
+  try {
+    const start = Date.now();
+    const results = await adapter.evaluate(scorable.map(toSample));
+    scorable.forEach((run, i) => scored.set(run.index, scoresOf(results.per_sample[i]?.scores)));
+    console.log(
+      `📊 RAGAS scored ${scorable.length} sample(s) in one batch (${((Date.now() - start) / 1000).toFixed(1)}s)`
     );
-    results.push(...batchResults);
+    return scored;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.warn(`⚠️  Batch evaluation failed (${message.substring(0, 120)}). Retrying per sample.`);
   }
 
-  return results.sort((a, b) => a.index - b.index);
+  for (const run of scorable) {
+    try {
+      const results = await adapter.evaluate([toSample(run)]);
+      scored.set(run.index, scoresOf(results.per_sample[0]?.scores));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`[${run.index + 1}] ❌ RAGAS failed: ${message.substring(0, 120)}`);
+      scored.set(run.index, {});
+    }
+  }
+  return scored;
 }
 
 async function runEvaluation() {
   const metrics = RAGAS_CONFIG.defaultMetrics;
   const concurrency = RAGAS_CONFIG.concurrencyLimit;
 
+  // EVAL_OFFSET/EVAL_LIMIT slice the dataset for cheap probing, e.g.
+  // EVAL_OFFSET=14 EVAL_LIMIT=1 runs only one question.
+  const offset = Number(process.env.EVAL_OFFSET) || 0;
+  const limit = Number(process.env.EVAL_LIMIT) || testDataset.length;
+  const dataset = testDataset.slice(offset, offset + limit);
+
   console.log('🔬 Starting Multi-Agent RAGAS Evaluation (Parallel)\n');
-  console.log(`📊 Dataset size: ${testDataset.length} queries`);
+  console.log(`📊 Dataset size: ${dataset.length} queries`);
   console.log(`📈 Metrics: ${metrics.join(', ')}`);
   console.log(`🔄 Concurrency: ${concurrency}\n`);
 
   const ragasAdapter = new RagasAdapter({ metrics: [...metrics] });
 
   const startTime = Date.now();
-  const results = await runInParallel(testDataset, ragasAdapter, concurrency);
+  const runs = await runGraphs(dataset, concurrency);
+  const scored = await scoreRuns(runs, ragasAdapter);
   const totalTime = Date.now() - startTime;
 
-  const successCount = results.filter((r) => !r.error).length;
+  const results: EvaluationResult[] = runs.map((run) => ({
+    ...run,
+    ragasScores: scored.get(run.index) ?? {},
+  }));
+
   const errorCount = results.filter((r) => r.error).length;
+  const successCount = results.length - errorCount;
 
   console.log('\n' + '='.repeat(60));
   console.log('📊 EVALUATION SUMMARY');
   console.log('='.repeat(60));
-  console.log(`✅ Successful: ${successCount}/${testDataset.length}`);
-  console.log(`❌ Errors: ${errorCount}/${testDataset.length}`);
+  console.log(`✅ Successful: ${successCount}/${dataset.length}`);
+  console.log(`❌ Errors: ${errorCount}/${dataset.length}`);
+
+  const byStatus = results.reduce<Record<string, number>>((acc, r) => {
+    acc[r.verificationStatus] = (acc[r.verificationStatus] ?? 0) + 1;
+    return acc;
+  }, {});
+  console.log(
+    `🧭 Verification: ${Object.entries(byStatus).map(([status, n]) => `${status}=${n}`).join(', ')}`
+  );
   console.log(`⏱️  Total time: ${(totalTime / 1000).toFixed(1)}s`);
 
-  if (successCount > 0) {
-    const avgLatency = results.reduce((sum, r) => sum + r.latencyMs, 0) / successCount;
-    console.log(`⏱️  Avg latency per query: ${(avgLatency / 1000).toFixed(2)}s`);
+  // Cache hits report latencyMs 0 — exclude them from the graph-latency average.
+  const measured = results.filter((r) => !r.error && r.latencyMs > 0);
+  if (measured.length > 0) {
+    const avgLatency = measured.reduce((sum, r) => sum + r.latencyMs, 0) / measured.length;
+    console.log(
+      `⏱️  Avg graph latency per query: ${(avgLatency / 1000).toFixed(2)}s (${measured.length}/${successCount} fresh runs)`
+    );
+  }
 
-    console.log('\n📈 Average RAGAS Scores:');
-    const metricAvgs: Record<string, { sum: number; count: number }> = {};
-
-    for (const result of results) {
-      for (const [metric, score] of Object.entries(result.ragasScores)) {
-        if (!metricAvgs[metric]) metricAvgs[metric] = { sum: 0, count: 0 };
-        metricAvgs[metric].sum += score;
-        metricAvgs[metric].count++;
+  console.log('\n📈 Average RAGAS Scores:');
+  const metricAvgs: Record<string, { sum: number; count: number; missing: number }> = {};
+  for (const result of results) {
+    for (const [metric, score] of Object.entries(result.ragasScores)) {
+      metricAvgs[metric] ??= { sum: 0, count: 0, missing: 0 };
+      if (score === null) {
+        metricAvgs[metric].missing++;
+        continue;
       }
+      metricAvgs[metric].sum += score;
+      metricAvgs[metric].count++;
     }
+  }
 
-    for (const [metric, { sum, count }] of Object.entries(metricAvgs)) {
-      const avg = sum / count;
-      const status = avg > RAGAS_CONFIG.scoreThresholds.good ? '✅' : avg > RAGAS_CONFIG.scoreThresholds.acceptable ? '⚠️' : '❌';
-      console.log(`   ${status} ${metric}: ${avg.toFixed(4)}`);
+  for (const [metric, { sum, count, missing }] of Object.entries(metricAvgs)) {
+    if (count === 0) {
+      console.log(`   ❓ ${metric}: no scores (${missing} sample(s) unscored)`);
+      continue;
     }
+    const avg = sum / count;
+    const status = avg > RAGAS_CONFIG.scoreThresholds.good ? '✅' : avg > RAGAS_CONFIG.scoreThresholds.acceptable ? '⚠️' : '❌';
+    const missingNote = missing > 0 ? ` — ⚠️ ${missing} sample(s) unscored` : '';
+    console.log(`   ${status} ${metric}: ${avg.toFixed(4)}${missingNote}`);
+  }
 
+  const scoredAvgs = Object.entries(metricAvgs).filter(([, v]) => v.count > 0);
+  if (scoredAvgs.length > 0) {
     const overallScore =
-      Object.values(metricAvgs).reduce((total, { sum, count }) => total + sum / count, 0) /
-      Object.keys(metricAvgs).length;
+      scoredAvgs.reduce((total, [, { sum, count }]) => total + sum / count, 0) / scoredAvgs.length;
     console.log(`\n🎯 Overall Score: ${overallScore.toFixed(4)}`);
   }
 

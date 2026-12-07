@@ -4,7 +4,15 @@ import { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
 import fs from "fs";
 import path from "path";
 import { AgentStateAnnotation, NODES } from "./state";
-import { researchAgent, analystAgent, supervisor, writerAgent, factCheckerAgent } from "./nodes";
+import {
+  researchAgent,
+  analystAgent,
+  supervisor,
+  writerAgent,
+  factCheckerAgent,
+  researchAssessor,
+  finishAgent,
+} from "./nodes";
 import { webSearch } from "./tools/webSearch";
 import { queryMemoryTool } from "./tools/queryMemory";
 import { saveMemoryTool } from "./tools/saveMemory";
@@ -38,6 +46,8 @@ export const workflow = new StateGraph(AgentStateAnnotation)
   .addNode(NODES.ANALYST, analystAgent, { retryPolicy: llmRetryPolicy })
   .addNode(NODES.FACT_CHECKER, factCheckerAgent, { retryPolicy: llmRetryPolicy })
   .addNode(NODES.WRITER, writerAgent, { retryPolicy: llmRetryPolicy })
+  .addNode(NODES.ASSESSOR, researchAssessor, { retryPolicy: llmRetryPolicy })
+  .addNode(NODES.FINISH, finishAgent)
 
   // 2. DEFINE EDGES
   .addEdge(START, NODES.SUPERVISOR)
@@ -51,7 +61,9 @@ export const workflow = new StateGraph(AgentStateAnnotation)
       [NODES.ANALYST]: NODES.ANALYST,
       [NODES.FACT_CHECKER]: NODES.FACT_CHECKER,
       [NODES.WRITER]: NODES.WRITER,
-      FINISH: END,
+      [NODES.ASSESSOR]: NODES.ASSESSOR,
+      // FINISH is not a bare exit: it goes through the node that asserts a report.
+      FINISH: NODES.FINISH,
     }
   )
 
@@ -69,7 +81,9 @@ export const workflow = new StateGraph(AgentStateAnnotation)
   // Linear flow back to supervisor
   .addEdge(NODES.FACT_CHECKER, NODES.SUPERVISOR)
   .addEdge(NODES.ANALYST, NODES.SUPERVISOR)
-  .addEdge(NODES.WRITER, NODES.SUPERVISOR);
+  .addEdge(NODES.WRITER, NODES.SUPERVISOR)
+  .addEdge(NODES.ASSESSOR, NODES.SUPERVISOR)
+  .addEdge(NODES.FINISH, END);
 
 // Compile the graph.
 // Persistence: SQLite on disk so threads survive restarts. `langgraph dev`/Platform

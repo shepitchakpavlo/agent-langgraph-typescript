@@ -11,7 +11,7 @@ import math
 import argparse
 from typing import Dict, Any, List, Optional
 
-from ragas import EvaluationDataset, evaluate
+from ragas import EvaluationDataset, RunConfig, evaluate
 from ragas.metrics._faithfulness import Faithfulness
 from ragas.metrics._answer_relevance import AnswerRelevancy
 from ragas.metrics._context_precision import ContextPrecision
@@ -64,10 +64,18 @@ def get_config(input_data: Dict[str, Any]) -> Dict[str, Any]:
         "base_url": base_url,
         "model": model,
         "metrics": input_data.get("metrics", ["faithfulness", "answer_relevancy"]),
+        # Per-operation timeout in seconds. RAGAS defaults to 180s x 10 retries,
+        # which lets one flaky call stall an eval run for half an hour.
+        "timeout": int(input_data.get("timeout") or os.environ.get("RAGAS_TIMEOUT") or 60),
         "embeddings": {
-            "api_key": input_data.get("embeddings_api_key") or api_key,
-            "base_url": input_data.get("embeddings_base_url") or base_url,
-            "model": input_data.get("embeddings_model"),
+            "api_key": input_data.get("embeddings_api_key")
+            or os.environ.get("EMBEDDINGS_API_KEY")
+            or api_key,
+            "base_url": input_data.get("embeddings_base_url")
+            or os.environ.get("EMBEDDINGS_BASE_URL")
+            or base_url,
+            "model": input_data.get("embeddings_model")
+            or os.environ.get("EMBEDDINGS_MODEL"),
         },
     }
 
@@ -88,10 +96,14 @@ def create_embeddings(config: Dict[str, Any]) -> Any:
     """Create and configure the embeddings model."""
     embeddings_cfg = config.get("embeddings") or {}
     base_url = embeddings_cfg.get("base_url") or config["base_url"]
-    embeddings_model = (
-        embeddings_cfg.get("model")
-        or ("openai/text-embedding-3-small" if base_url else "text-embedding-3-small")
-    )
+    embeddings_model = embeddings_cfg.get("model")
+    if not embeddings_model:
+        # Never guess a model: a wrong id surfaces much later as a confusing
+        # provider error ("No credentials for provider: openai").
+        raise ValueError(
+            "Embedding model must be provided via input 'embeddings_model' or "
+            "the EMBEDDINGS_MODEL environment variable."
+        )
     langchain_embeddings = LangChainOpenAIEmbeddings(
         model=embeddings_model,
         openai_api_key=embeddings_cfg.get("api_key") or config["api_key"],
@@ -258,7 +270,16 @@ def main():
         f"Running evaluation with {len(metrics)} metric(s) on {len(dataset)} sample(s)...",
         file=sys.stderr,
     )
-    results = evaluate(dataset=dataset, metrics=metrics)
+    # Bounded work: per-operation timeout + two retries, one worker pool that
+    # packs every sample x metric into the same queue.
+    run_config = RunConfig(
+        timeout=config["timeout"],
+        max_retries=2,
+        # 8 workers against a single local gateway queue thrashes: ops then blow
+        # the per-op timeout and come back unscored. 4 keeps the tail flat.
+        max_workers=int(os.environ.get("RAGAS_MAX_WORKERS") or 4),
+    )
+    results = evaluate(dataset=dataset, metrics=metrics, run_config=run_config)
 
     results_dict = process_results(results, metric_names)
     write_output(results_dict, args.output_file)
