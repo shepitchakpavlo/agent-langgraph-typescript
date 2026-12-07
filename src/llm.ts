@@ -3,7 +3,14 @@ import { ChatOpenAI } from "@langchain/openai";
 import { InMemoryCache } from "@langchain/core/caches";
 import { BaseCallbackHandler } from "@langchain/core/callbacks/base";
 import type { LLMResult } from "@langchain/core/outputs";
-import { MODEL_CONFIG, getLlmConfig, resolveNodeLlm, type LlmNode } from "./config";
+import {
+  MODEL_CONFIG,
+  getLlmConfig,
+  resolveNodeLlm,
+  resolveTemperature,
+  type LlmNode,
+  type Temperature,
+} from "./config";
 
 const llmCache = new InMemoryCache();
 
@@ -69,10 +76,22 @@ export const usageRecorder: BaseCallbackHandler = new (class extends BaseCallbac
   }
 })();
 
-function buildLlm(model: string, effort?: string): ChatOpenAI {
-  return new ChatOpenAI({
+function buildLlm(
+  model: string,
+  effort: string | undefined,
+  temperature: Temperature
+): ChatOpenAI {
+  // Opt in only when the gateway really implements /v1/responses.
+  const useResponsesApi = process.env.LLM_USE_RESPONSES_API === "1";
+  const client = new ChatOpenAI({
     model,
-    temperature: MODEL_CONFIG.DEFAULT_TEMPERATURE,
+    // Spread, don't set to undefined: some models reject `temperature` with a
+    // 400 (unsupported_parameter), and the constructor's
+    // `fields?.temperature ?? this.temperature` re-adds a default when the key
+    // is present. An absent key leaves the field undefined, and the request
+    // body drops undefined values.
+    ...(temperature === "omit" ? {} : { temperature }),
+    useResponsesApi,
     cache: llmCache,
     configuration: {
       apiKey,
@@ -81,23 +100,30 @@ function buildLlm(model: string, effort?: string): ChatOpenAI {
     modelKwargs: bodyOverrides(effort),
     ...(process.env.EXPERIMENT_MODE === "1" ? { callbacks: [usageRecorder] } : {}),
   });
+
+  // @langchain/openai sends gpt-5.6*/codex ids to /v1/responses no matter what
+  // `useResponsesApi: false` says; most gateways speak chat/completions only.
+  if (!useResponsesApi) (client as any)._useResponsesApi = () => false;
+
+  return client;
 }
 
-// One client per (node, model, effort). Keyed by node too, so two nodes that
-// happen to share a model still get their own client (and usage attribution).
+// One client per (node, model, effort, temperature, transport). Keyed by node
+// too, so two nodes that happen to share a model still get their own client
+// (and usage attribution).
 const nodeClients = new Map<string, ChatOpenAI>();
 
 /** Per-node client; env is read on every call, clients are cached. */
 export function getLlm(node: LlmNode): ChatOpenAI {
-  const { model, effort } = resolveNodeLlm(node);
-  const key = `${node}|${model}|${effort ?? ""}`;
+  const { model, effort, temperature } = resolveNodeLlm(node);
+  const key = `${node}|${model}|${effort ?? ""}|${temperature}|${process.env.LLM_USE_RESPONSES_API === "1" ? "responses" : "chat"}`;
   let client = nodeClients.get(key);
   if (!client) {
-    client = buildLlm(model, effort);
+    client = buildLlm(model, effort, temperature);
     nodeClients.set(key, client);
   }
   return client;
 }
 
 /** Global-fallback client (LLM_MODEL / LLM_REASONING_EFFORT), kept for compatibility. */
-export const llm = buildLlm(MODEL_CONFIG.DEFAULT_MODEL);
+export const llm = buildLlm(MODEL_CONFIG.DEFAULT_MODEL, undefined, resolveTemperature());

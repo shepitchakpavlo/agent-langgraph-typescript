@@ -244,4 +244,10 @@ async function runEvaluation() {
   return results;
 }
 
-runEvaluation().catch(console.error);
+export { runEvaluation };
+
+// Run when invoked as a script (`yarn eval`). An import (instrumented run) can
+// await the exported function and read `globalThis.__expUsage` for cost.
+if (/run-evaluation\.[cm]?[jt]s$/.test(process.argv[1] ?? "")) {
+  runEvaluation().catch(console.error);
+}

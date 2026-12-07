@@ -2,6 +2,7 @@ import { AIMessage, HumanMessage, SystemMessage } from "@langchain/core/messages
 import { AgentState } from "../state";
 import { getLlm } from "../llm";
 import { truncate } from "../lib/truncate";
+import { messageText } from "../lib/messageContent";
 
 /**
  * Writer Agent: Converts synthesized analysis and research into a polished Markdown report.
@@ -31,7 +32,12 @@ export async function writerAgent(state: AgentState): Promise<Partial<AgentState
     ),
   ]);
 
-  const report = response.content.toString();
+  const report = messageText(response.content).trim();
+  if (!report) {
+    throw new Error(
+      "writerAgent: the model returned no text content (content blocks carried no text)"
+    );
+  }
 
   return {
     finalReport: report,

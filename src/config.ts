@@ -50,7 +50,7 @@ function optional(name: string, fallback: () => string): string {
   return process.env[name]?.trim() || fallback();
 }
 
-/** Nodes that can be routed to their own model/effort through env. */
+/** A node routes to its own model/effort/temperature through these env keys. */
 export const NODE_LLM_KEYS = [
   'researchAgent',
   'researchAssessor',
@@ -61,31 +61,84 @@ export const NODE_LLM_KEYS = [
 
 export type LlmNode = (typeof NODE_LLM_KEYS)[number];
 
-/** node -> override env keys. Unset keys fall back to LLM_MODEL / LLM_REASONING_EFFORT. */
-export const NODE_LLM_ENV: Record<LlmNode, { model: string; effort: string }> = {
-  researchAgent: { model: 'LLM_MODEL_RESEARCH_AGENT', effort: 'LLM_REASONING_EFFORT_RESEARCH_AGENT' },
-  researchAssessor: { model: 'LLM_MODEL_RESEARCH_ASSESSOR', effort: 'LLM_REASONING_EFFORT_RESEARCH_ASSESSOR' },
-  analystAgent: { model: 'LLM_MODEL_ANALYST_AGENT', effort: 'LLM_REASONING_EFFORT_ANALYST_AGENT' },
-  writerAgent: { model: 'LLM_MODEL_WRITER_AGENT', effort: 'LLM_REASONING_EFFORT_WRITER_AGENT' },
-  factCheckerAgent: { model: 'LLM_MODEL_FACT_CHECKER_AGENT', effort: 'LLM_REASONING_EFFORT_FACT_CHECKER_AGENT' },
+/** `omit` sends no temperature at all (some models reject it with a 400). */
+export type Temperature = number | 'omit';
+
+/**
+ * node -> override env keys. Unset keys fall back to LLM_MODEL /
+ * LLM_REASONING_EFFORT / LLM_TEMPERATURE.
+ */
+export const NODE_LLM_ENV: Record<
+  LlmNode,
+  { model: string; effort: string; temperature: string }
+> = {
+  researchAgent: {
+    model: 'LLM_MODEL_RESEARCH_AGENT',
+    effort: 'LLM_REASONING_EFFORT_RESEARCH_AGENT',
+    temperature: 'LLM_TEMPERATURE_RESEARCH_AGENT',
+  },
+  researchAssessor: {
+    model: 'LLM_MODEL_RESEARCH_ASSESSOR',
+    effort: 'LLM_REASONING_EFFORT_RESEARCH_ASSESSOR',
+    temperature: 'LLM_TEMPERATURE_RESEARCH_ASSESSOR',
+  },
+  analystAgent: {
+    model: 'LLM_MODEL_ANALYST_AGENT',
+    effort: 'LLM_REASONING_EFFORT_ANALYST_AGENT',
+    temperature: 'LLM_TEMPERATURE_ANALYST_AGENT',
+  },
+  writerAgent: {
+    model: 'LLM_MODEL_WRITER_AGENT',
+    effort: 'LLM_REASONING_EFFORT_WRITER_AGENT',
+    temperature: 'LLM_TEMPERATURE_WRITER_AGENT',
+  },
+  factCheckerAgent: {
+    model: 'LLM_MODEL_FACT_CHECKER_AGENT',
+    effort: 'LLM_REASONING_EFFORT_FACT_CHECKER_AGENT',
+    temperature: 'LLM_TEMPERATURE_FACT_CHECKER_AGENT',
+  },
 };
 
 export interface NodeLlmConfig {
   model: string;
   /** Undefined when neither the per-node nor the global effort is set. */
   effort?: string;
+  temperature: Temperature;
+}
+
+/** `omit` passes through; anything else must parse as a finite number. */
+function parseTemperature(raw: string | undefined, source: string): Temperature {
+  const value = raw?.trim();
+  if (!value) return MODEL_CONFIG.DEFAULT_TEMPERATURE;
+  if (value.toLowerCase() === 'omit') return 'omit';
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) {
+    throw new Error(
+      `${source} must be a number or 'omit' (got "${value}"). See .env.example.`
+    );
+  }
+  return parsed;
+}
+
+/** Global `LLM_TEMPERATURE` — used by the legacy single client. */
+export function resolveTemperature(): Temperature {
+  return parseTemperature(process.env.LLM_TEMPERATURE, 'LLM_TEMPERATURE');
 }
 
 /**
- * Model/effort for one node: per-node env beats the global pair. Resolved at
- * call time, never at import, so tests can stub env per case.
+ * Model/effort/temperature for one node: per-node env beats the global pair.
+ * Resolved at call time, never at import, so tests can stub env per case.
  */
 export function resolveNodeLlm(node: LlmNode): NodeLlmConfig {
   const keys = NODE_LLM_ENV[node];
   const model = process.env[keys.model]?.trim() || process.env.LLM_MODEL?.trim();
   if (!model) throw missingEnv(`${keys.model} (or the LLM_MODEL fallback)`);
   const effort = process.env[keys.effort]?.trim() || process.env.LLM_REASONING_EFFORT?.trim();
-  return { model, effort: effort || undefined };
+  const temperature = parseTemperature(
+    process.env[keys.temperature]?.trim() || process.env.LLM_TEMPERATURE,
+    keys.temperature
+  );
+  return { model, effort: effort || undefined, temperature };
 }
 
 /**

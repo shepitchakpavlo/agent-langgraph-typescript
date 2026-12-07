@@ -1,0 +1,115 @@
+{
+  "cell": "D",
+  "label": "D|judge=deepseek-v4.1-flash",
+  "judge": {
+    "model": "ocg/deepseek-v4.1-flash",
+    "effort": null,
+    "metrics": [
+      "faithfulness",
+      "answer_relevancy",
+      "context_precision",
+      "context_recall"
+    ]
+  },
+  "n": 6,
+  "metrics": {
+    "faithfulness": {
+      "mean": 0.9644,
+      "n": 6,
+      "unscored": 0,
+      "min": 0.9062,
+      "max": 1.0
+    },
+    "answer_relevancy": {
+      "mean": 0.8396,
+      "n": 6,
+      "unscored": 0,
+      "min": 0.7013,
+      "max": 0.9619
+    },
+    "context_precision": {
+      "mean": 1.0,
+      "n": 6,
+      "unscored": 0,
+      "min": 1.0,
+      "max": 1.0
+    },
+    "context_recall": {
+      "mean": 1.0,
+      "n": 6,
+      "unscored": 0,
+      "min": 1.0,
+      "max": 1.0
+    }
+  },
+  "per_sample": [
+    {
+      "index": 0,
+      "answerChars": 1248,
+      "scores": {
+        "faithfulness": 0.90625,
+        "answer_relevancy": 0.9387823912728476,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0
+      }
+    },
+    {
+      "index": 1,
+      "answerChars": 1244,
+      "scores": {
+        "faithfulness": 0.9642857142857143,
+        "answer_relevancy": 0.7773542111124849,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0
+      }
+    },
+    {
+      "index": 2,
+      "answerChars": 926,
+      "scores": {
+        "faithfulness": 0.9444444444444444,
+        "answer_relevancy": 0.7013046268130104,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0
+      }
+    },
+    {
+      "index": 3,
+      "answerChars": 1392,
+      "scores": {
+        "faithfulness": 0.9714285714285714,
+        "answer_relevancy": 0.7716563165169209,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0
+      }
+    },
+    {
+      "index": 4,
+      "answerChars": 1061,
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9618899970089473,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0
+      }
+    },
+    {
+      "index": 5,
+      "answerChars": 1175,
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.8865679230977381,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0
+      }
+    }
+  ],
+  "judgeUsage": {
+    "in": 123977,
+    "out": 19423,
+    "reasoning": 8930,
+    "calls": 30,
+    "costUSD": 0.0303
+  },
+  "source": "experiments/ragas-ceiling/runs/D.json"
+}

@@ -1,0 +1,645 @@
+{
+  "probe": "RAGAS ceiling probe, dataset questions 0-5 (6 samples)",
+  "cells": [
+    {
+      "name": "A",
+      "generator": "per-node (.env)",
+      "perNode": {
+        "researchAgent": {
+          "model": "ocg/mimo-v2.6-flash",
+          "effort": "low"
+        },
+        "researchAssessor": {
+          "model": "ocg/qwen3.8-flash",
+          "effort": "high"
+        },
+        "analystAgent": {
+          "model": "ocg/glm-5.3-flash",
+          "effort": "minimal"
+        },
+        "writerAgent": {
+          "model": "ocg/mimo-v2.6-flash",
+          "effort": "low"
+        },
+        "factCheckerAgent": {
+          "model": "ocg/glm-5.3-flash",
+          "effort": "minimal"
+        }
+      },
+      "judge": "ocg/deepseek-v4.1-flash",
+      "metrics": {
+        "faithfulness": 0.9583,
+        "answer_relevancy": 0.8905,
+        "context_precision": 0.9,
+        "context_recall": 1.0
+      },
+      "unscored": {
+        "faithfulness": 0,
+        "answer_relevancy": 0,
+        "context_precision": 0,
+        "context_recall": 0
+      },
+      "n": 5,
+      "perSample": [
+        {
+          "index": 0,
+          "answerChars": 1798,
+          "verification": "verified",
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.9712101279626206,
+          "context_precision": 0.99999999995,
+          "context_recall": 1.0
+        },
+        {
+          "index": 2,
+          "answerChars": 1039,
+          "verification": "skipped",
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.7747431073173736,
+          "context_precision": 0.9999999999,
+          "context_recall": 1.0
+        },
+        {
+          "index": 3,
+          "answerChars": 1462,
+          "verification": "verified",
+          "faithfulness": 0.96875,
+          "answer_relevancy": 0.8382691062622657,
+          "context_precision": 0.9999999999,
+          "context_recall": 1.0
+        },
+        {
+          "index": 4,
+          "answerChars": 2118,
+          "verification": "skipped",
+          "faithfulness": 0.8227848101265823,
+          "answer_relevancy": 0.9685691014294048,
+          "context_precision": 0.49999999995,
+          "context_recall": 1.0
+        },
+        {
+          "index": 5,
+          "answerChars": 1508,
+          "verification": "verified",
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.899898377701568,
+          "context_precision": 0.99999999995,
+          "context_recall": 1.0
+        }
+      ],
+      "answerCharsMean": 1585,
+      "verification": {
+        "skipped": 2,
+        "unknown": 1,
+        "verified": 3
+      },
+      "graphOk": 5,
+      "graphSamples": 6,
+      "wallMs": 147986,
+      "tokens": {
+        "in": 180766,
+        "out": 8819,
+        "calls": 33,
+        "judgeIn": 142132,
+        "judgeOut": 26119,
+        "judgeCalls": 30
+      },
+      "costUSD": {
+        "generator": 0.0324,
+        "judge": 0.037,
+        "total": 0.0694,
+        "perGraphSample": 0.0065
+      },
+      "mean4": 0.9372
+    },
+    {
+      "name": "B",
+      "generator": "ocg/gpt-5.6-luna",
+      "perNode": {
+        "researchAgent": {
+          "model": "ocg/gpt-5.6-luna",
+          "effort": "high"
+        },
+        "researchAssessor": {
+          "model": "ocg/gpt-5.6-luna",
+          "effort": "high"
+        },
+        "analystAgent": {
+          "model": "ocg/gpt-5.6-luna",
+          "effort": "high"
+        },
+        "writerAgent": {
+          "model": "ocg/gpt-5.6-luna",
+          "effort": "high"
+        },
+        "factCheckerAgent": {
+          "model": "ocg/gpt-5.6-luna",
+          "effort": "high"
+        }
+      },
+      "judge": "ocg/deepseek-v4.1-flash",
+      "metrics": {
+        "faithfulness": 0.9223,
+        "answer_relevancy": 0.9157,
+        "context_precision": 1.0,
+        "context_recall": 1.0
+      },
+      "unscored": {
+        "faithfulness": 0,
+        "answer_relevancy": 0,
+        "context_precision": 0,
+        "context_recall": 0
+      },
+      "n": 6,
+      "perSample": [
+        {
+          "index": 0,
+          "answerChars": 1431,
+          "verification": "unverified",
+          "faithfulness": 0.9310344827586207,
+          "answer_relevancy": 0.9322427187955312,
+          "context_precision": 0.99999999995,
+          "context_recall": 1.0
+        },
+        {
+          "index": 1,
+          "answerChars": 693,
+          "verification": "verified",
+          "faithfulness": 0.9473684210526315,
+          "answer_relevancy": 0.9704908193921106,
+          "context_precision": 0.9999999999,
+          "context_recall": 1.0
+        },
+        {
+          "index": 2,
+          "answerChars": 1263,
+          "verification": "unverified",
+          "faithfulness": 0.6551724137931034,
+          "answer_relevancy": 0.8323193986158882,
+          "context_precision": 0.99999999995,
+          "context_recall": 1.0
+        },
+        {
+          "index": 3,
+          "answerChars": 1218,
+          "verification": "verified",
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.9628069185360718,
+          "context_precision": 0.9999999999,
+          "context_recall": 1.0
+        },
+        {
+          "index": 4,
+          "answerChars": 771,
+          "verification": "skipped",
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.9364381111783807,
+          "context_precision": 0.9999999999,
+          "context_recall": 1.0
+        },
+        {
+          "index": 5,
+          "answerChars": 756,
+          "verification": "verified",
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.8597249363848073,
+          "context_precision": 0.9999999999,
+          "context_recall": 1.0
+        }
+      ],
+      "answerCharsMean": 1022,
+      "verification": {
+        "skipped": 1,
+        "unverified": 2,
+        "verified": 3
+      },
+      "graphOk": 6,
+      "graphSamples": 6,
+      "wallMs": 49399,
+      "tokens": {
+        "in": 90808,
+        "out": 8181,
+        "calls": 40,
+        "judgeIn": 135201,
+        "judgeOut": 17333,
+        "judgeCalls": 32
+      },
+      "costUSD": {
+        "generator": 0.028,
+        "judge": 0.0307,
+        "total": 0.0587,
+        "perGraphSample": 0.0047
+      },
+      "mean4": 0.9595
+    },
+    {
+      "name": "C",
+      "generator": "ocg/kimi-k3",
+      "perNode": {
+        "researchAgent": {
+          "model": "ocg/kimi-k3",
+          "effort": "medium"
+        },
+        "researchAssessor": {
+          "model": "ocg/kimi-k3",
+          "effort": "medium"
+        },
+        "analystAgent": {
+          "model": "ocg/kimi-k3",
+          "effort": "medium"
+        },
+        "writerAgent": {
+          "model": "ocg/kimi-k3",
+          "effort": "medium"
+        },
+        "factCheckerAgent": {
+          "model": "ocg/kimi-k3",
+          "effort": "medium"
+        }
+      },
+      "judge": "ocg/deepseek-v4.1-flash",
+      "metrics": {
+        "faithfulness": 0.9651,
+        "answer_relevancy": 0.8861,
+        "context_precision": 0.9167,
+        "context_recall": 1.0
+      },
+      "unscored": {
+        "faithfulness": 0,
+        "answer_relevancy": 0,
+        "context_precision": 0,
+        "context_recall": 0
+      },
+      "n": 6,
+      "perSample": [
+        {
+          "index": 0,
+          "answerChars": 1284,
+          "verification": "unverified",
+          "faithfulness": 0.8947368421052632,
+          "answer_relevancy": 0.9713191290764062,
+          "context_precision": 0.9166666666361111,
+          "context_recall": 1.0
+        },
+        {
+          "index": 1,
+          "answerChars": 773,
+          "verification": "skipped",
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.8507997393151309,
+          "context_precision": 0.9999999999,
+          "context_recall": 1.0
+        },
+        {
+          "index": 2,
+          "answerChars": 1087,
+          "verification": "skipped",
+          "faithfulness": 0.9411764705882353,
+          "answer_relevancy": 0.7272346324753816,
+          "context_precision": 0.9999999999,
+          "context_recall": 1.0
+        },
+        {
+          "index": 3,
+          "answerChars": 967,
+          "verification": "unverified",
+          "faithfulness": 0.9545454545454546,
+          "answer_relevancy": 0.8156594798877301,
+          "context_precision": 0.5833333333041666,
+          "context_recall": 1.0
+        },
+        {
+          "index": 4,
+          "answerChars": 1044,
+          "verification": "skipped",
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.951500066206111,
+          "context_precision": 0.9999999999,
+          "context_recall": 1.0
+        },
+        {
+          "index": 5,
+          "answerChars": 801,
+          "verification": "verified",
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.9999999999999997,
+          "context_precision": 0.9999999999,
+          "context_recall": 1.0
+        }
+      ],
+      "answerCharsMean": 992,
+      "verification": {
+        "skipped": 3,
+        "unverified": 2,
+        "verified": 1
+      },
+      "graphOk": 6,
+      "graphSamples": 6,
+      "wallMs": 123226,
+      "tokens": {
+        "in": 207422,
+        "out": 12359,
+        "calls": 40,
+        "judgeIn": 176413,
+        "judgeOut": 21273,
+        "judgeCalls": 37
+      },
+      "costUSD": {
+        "generator": 0.8077,
+        "judge": 0.0392,
+        "total": 0.8469,
+        "perGraphSample": 0.1346
+      },
+      "mean4": 0.942
+    },
+    {
+      "name": "D",
+      "generator": "ocg/glm-5.3",
+      "perNode": {
+        "researchAgent": {
+          "model": "ocg/glm-5.3",
+          "effort": "high"
+        },
+        "researchAssessor": {
+          "model": "ocg/glm-5.3",
+          "effort": "high"
+        },
+        "analystAgent": {
+          "model": "ocg/glm-5.3",
+          "effort": "high"
+        },
+        "writerAgent": {
+          "model": "ocg/glm-5.3",
+          "effort": "high"
+        },
+        "factCheckerAgent": {
+          "model": "ocg/glm-5.3",
+          "effort": "high"
+        }
+      },
+      "judge": "ocg/deepseek-v4.1-flash",
+      "metrics": {
+        "faithfulness": 0.9644,
+        "answer_relevancy": 0.8396,
+        "context_precision": 1.0,
+        "context_recall": 1.0
+      },
+      "unscored": {
+        "faithfulness": 0,
+        "answer_relevancy": 0,
+        "context_precision": 0,
+        "context_recall": 0
+      },
+      "n": 6,
+      "perSample": [
+        {
+          "index": 0,
+          "answerChars": 1248,
+          "verification": "verified",
+          "faithfulness": 0.90625,
+          "answer_relevancy": 0.9387823912728476,
+          "context_precision": 0.9999999999,
+          "context_recall": 1.0
+        },
+        {
+          "index": 1,
+          "answerChars": 1244,
+          "verification": "verified",
+          "faithfulness": 0.9642857142857143,
+          "answer_relevancy": 0.7773542111124849,
+          "context_precision": 0.9999999999,
+          "context_recall": 1.0
+        },
+        {
+          "index": 2,
+          "answerChars": 926,
+          "verification": "verified",
+          "faithfulness": 0.9444444444444444,
+          "answer_relevancy": 0.7013046268130104,
+          "context_precision": 0.9999999999,
+          "context_recall": 1.0
+        },
+        {
+          "index": 3,
+          "answerChars": 1392,
+          "verification": "verified",
+          "faithfulness": 0.9714285714285714,
+          "answer_relevancy": 0.7716563165169209,
+          "context_precision": 0.9999999999,
+          "context_recall": 1.0
+        },
+        {
+          "index": 4,
+          "answerChars": 1061,
+          "verification": "skipped",
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.9618899970089473,
+          "context_precision": 0.9999999999,
+          "context_recall": 1.0
+        },
+        {
+          "index": 5,
+          "answerChars": 1175,
+          "verification": "verified",
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.8865679230977381,
+          "context_precision": 0.9999999999,
+          "context_recall": 1.0
+        }
+      ],
+      "answerCharsMean": 1174,
+      "verification": {
+        "skipped": 1,
+        "verified": 5
+      },
+      "graphOk": 6,
+      "graphSamples": 6,
+      "wallMs": 112214,
+      "tokens": {
+        "in": 146291,
+        "out": 6675,
+        "calls": 34,
+        "judgeIn": 123977,
+        "judgeOut": 19423,
+        "judgeCalls": 30
+      },
+      "costUSD": {
+        "generator": 0.2342,
+        "judge": 0.0303,
+        "total": 0.2645,
+        "perGraphSample": 0.039
+      },
+      "mean4": 0.951
+    },
+    {
+      "name": "REF",
+      "generator": "dataset reference answers",
+      "perNode": {},
+      "judge": "ocg/deepseek-v4.1-flash",
+      "metrics": {
+        "faithfulness": 0.8222,
+        "answer_relevancy": 0.9272,
+        "context_precision": 0.9028,
+        "context_recall": 0.8333
+      },
+      "unscored": {
+        "faithfulness": 0,
+        "answer_relevancy": 0,
+        "context_precision": 0,
+        "context_recall": 0
+      },
+      "n": 6,
+      "perSample": [
+        {
+          "index": 0,
+          "answerChars": 163,
+          "verification": "reference",
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.9155642197703158,
+          "context_precision": 0.8333333332916666,
+          "context_recall": 1.0
+        },
+        {
+          "index": 1,
+          "answerChars": 155,
+          "verification": "reference",
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.9033332263138522,
+          "context_precision": 0.9999999999666667,
+          "context_recall": 1.0
+        },
+        {
+          "index": 2,
+          "answerChars": 164,
+          "verification": "reference",
+          "faithfulness": 0.6,
+          "answer_relevancy": 0.8896079710449932,
+          "context_precision": 0.99999999995,
+          "context_recall": 1.0
+        },
+        {
+          "index": 3,
+          "answerChars": 152,
+          "verification": "reference",
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.8544489799740381,
+          "context_precision": 0.5833333333041666,
+          "context_recall": 1.0
+        },
+        {
+          "index": 4,
+          "answerChars": 167,
+          "verification": "reference",
+          "faithfulness": 1.0,
+          "answer_relevancy": 0.9999999999999997,
+          "context_precision": 0.9999999999666667,
+          "context_recall": 1.0
+        },
+        {
+          "index": 5,
+          "answerChars": 153,
+          "verification": "reference",
+          "faithfulness": 0.3333333333333333,
+          "answer_relevancy": 0.9999999999999997,
+          "context_precision": 0.9999999999,
+          "context_recall": 0.0
+        }
+      ],
+      "answerCharsMean": 159,
+      "verification": {
+        "reference": 6
+      },
+      "graphOk": 6,
+      "graphSamples": 6,
+      "wallMs": 0,
+      "tokens": {
+        "in": 0,
+        "out": 0,
+        "calls": 0,
+        "judgeIn": 148489,
+        "judgeOut": 5223,
+        "judgeCalls": 42
+      },
+      "costUSD": {
+        "generator": 0,
+        "judge": 0.0254,
+        "total": 0.0254,
+        "perGraphSample": 0.0
+      },
+      "mean4": 0.8714
+    }
+  ],
+  "judgeSwap": [
+    {
+      "cell": "A",
+      "flash": {
+        "faithfulness": 0.9583,
+        "answer_relevancy": 0.8905,
+        "context_precision": 0.9,
+        "context_recall": 1.0
+      },
+      "lunaHigh": {
+        "faithfulness": 0.9534,
+        "answer_relevancy": 0.8696,
+        "context_precision": 0.9,
+        "context_recall": 1.0
+      },
+      "delta": {
+        "faithfulness": -0.0049,
+        "answer_relevancy": -0.0209,
+        "context_precision": 0.0,
+        "context_recall": 0.0
+      },
+      "judgeCost": {
+        "flash": 0.037,
+        "luna": 0.0491
+      }
+    },
+    {
+      "cell": "B",
+      "flash": {
+        "faithfulness": 0.9223,
+        "answer_relevancy": 0.9157,
+        "context_precision": 1.0,
+        "context_recall": 1.0
+      },
+      "lunaHigh": {
+        "faithfulness": 0.889,
+        "answer_relevancy": 0.86,
+        "context_precision": 1.0,
+        "context_recall": 1.0
+      },
+      "delta": {
+        "faithfulness": -0.0333,
+        "answer_relevancy": -0.0557,
+        "context_precision": 0.0,
+        "context_recall": 0.0
+      },
+      "judgeCost": {
+        "flash": 0.0307,
+        "luna": 0.0364
+      }
+    }
+  ],
+  "answerRelevancyVsLength": {
+    "pearsonAllCells": -0.087,
+    "pearsonGraphCellsOnly": 0.158,
+    "nGraph": 23,
+    "n": 29,
+    "pearsonReferenceControl": 0.268,
+    "referenceN": 6
+  },
+  "saturation": {
+    "contextRecall": "1.000 in every graph cell",
+    "contextPrecision": "1.000 in B and D, 0.90-0.92 in A/C, 0.903 for human references",
+    "binding": [
+      "answer_relevancy",
+      "faithfulness"
+    ]
+  },
+  "cost": {
+    "generatorUSD": 1.1023,
+    "judgeUSD": 0.1626,
+    "allUSD": 1.2649
+  }
+}

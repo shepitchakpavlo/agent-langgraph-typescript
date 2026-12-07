@@ -17,12 +17,19 @@ function stubClean(extra: Record<string, string> = {}) {
   vi.stubEnv("LLM_BASE_URL", "http://127.0.0.1:9/v1");
   vi.stubEnv("LLM_API_KEY", "test-key");
   vi.stubEnv("LLM_MODEL", GLOBAL_MODEL);
-  for (const key of ["LLM_REASONING_EFFORT", "LLM_EXTRA_BODY", "EXPERIMENT_MODE"]) {
+  for (const key of [
+    "LLM_REASONING_EFFORT",
+    "LLM_EXTRA_BODY",
+    "EXPERIMENT_MODE",
+    "LLM_TEMPERATURE",
+    "LLM_USE_RESPONSES_API",
+  ]) {
     vi.stubEnv(key, "");
   }
   for (const node of NODE_LLM_KEYS) {
     vi.stubEnv(NODE_LLM_ENV[node].model, "");
     vi.stubEnv(NODE_LLM_ENV[node].effort, "");
+    vi.stubEnv(NODE_LLM_ENV[node].temperature, "");
   }
   for (const [key, value] of Object.entries(extra)) vi.stubEnv(key, value);
 }
@@ -41,11 +48,31 @@ describe("NODE_LLM_ENV", () => {
       "factCheckerAgent",
     ]);
     expect(NODE_LLM_ENV).toEqual({
-      researchAgent: { model: "LLM_MODEL_RESEARCH_AGENT", effort: "LLM_REASONING_EFFORT_RESEARCH_AGENT" },
-      researchAssessor: { model: "LLM_MODEL_RESEARCH_ASSESSOR", effort: "LLM_REASONING_EFFORT_RESEARCH_ASSESSOR" },
-      analystAgent: { model: "LLM_MODEL_ANALYST_AGENT", effort: "LLM_REASONING_EFFORT_ANALYST_AGENT" },
-      writerAgent: { model: "LLM_MODEL_WRITER_AGENT", effort: "LLM_REASONING_EFFORT_WRITER_AGENT" },
-      factCheckerAgent: { model: "LLM_MODEL_FACT_CHECKER_AGENT", effort: "LLM_REASONING_EFFORT_FACT_CHECKER_AGENT" },
+      researchAgent: {
+        model: "LLM_MODEL_RESEARCH_AGENT",
+        effort: "LLM_REASONING_EFFORT_RESEARCH_AGENT",
+        temperature: "LLM_TEMPERATURE_RESEARCH_AGENT",
+      },
+      researchAssessor: {
+        model: "LLM_MODEL_RESEARCH_ASSESSOR",
+        effort: "LLM_REASONING_EFFORT_RESEARCH_ASSESSOR",
+        temperature: "LLM_TEMPERATURE_RESEARCH_ASSESSOR",
+      },
+      analystAgent: {
+        model: "LLM_MODEL_ANALYST_AGENT",
+        effort: "LLM_REASONING_EFFORT_ANALYST_AGENT",
+        temperature: "LLM_TEMPERATURE_ANALYST_AGENT",
+      },
+      writerAgent: {
+        model: "LLM_MODEL_WRITER_AGENT",
+        effort: "LLM_REASONING_EFFORT_WRITER_AGENT",
+        temperature: "LLM_TEMPERATURE_WRITER_AGENT",
+      },
+      factCheckerAgent: {
+        model: "LLM_MODEL_FACT_CHECKER_AGENT",
+        effort: "LLM_REASONING_EFFORT_FACT_CHECKER_AGENT",
+        temperature: "LLM_TEMPERATURE_FACT_CHECKER_AGENT",
+      },
     });
   });
 });
@@ -55,26 +82,61 @@ describe("resolveNodeLlm", () => {
 
   it("falls back to the global model and effort", () => {
     vi.stubEnv("LLM_REASONING_EFFORT", "high");
-    expect(resolveNodeLlm("writerAgent")).toEqual({ model: GLOBAL_MODEL, effort: "high" });
+    expect(resolveNodeLlm("writerAgent")).toEqual({
+      model: GLOBAL_MODEL,
+      effort: "high",
+      temperature: 0,
+    });
   });
 
   it("lets per-node overrides beat the global pair", () => {
     vi.stubEnv("LLM_REASONING_EFFORT", "high");
     vi.stubEnv("LLM_MODEL_WRITER_AGENT", "writer-model");
     vi.stubEnv("LLM_REASONING_EFFORT_WRITER_AGENT", "low");
-    expect(resolveNodeLlm("writerAgent")).toEqual({ model: "writer-model", effort: "low" });
+    expect(resolveNodeLlm("writerAgent")).toEqual({
+      model: "writer-model",
+      effort: "low",
+      temperature: 0,
+    });
   });
 
   it("resolves from a per-node model even without LLM_MODEL", () => {
     vi.stubEnv("LLM_MODEL", "");
     vi.stubEnv("LLM_MODEL_ANALYST_AGENT", "analyst-model");
-    expect(resolveNodeLlm("analystAgent")).toEqual({ model: "analyst-model", effort: undefined });
+    expect(resolveNodeLlm("analystAgent")).toEqual({
+      model: "analyst-model",
+      effort: undefined,
+      temperature: 0,
+    });
   });
 
   it("throws a setup hint when no model is configured", () => {
     vi.stubEnv("LLM_MODEL", "");
     expect(() => resolveNodeLlm("factCheckerAgent")).toThrow(/LLM_MODEL_FACT_CHECKER_AGENT/);
     expect(() => resolveNodeLlm("factCheckerAgent")).toThrow(/\.env\.example/);
+  });
+
+  it("takes LLM_TEMPERATURE as the global default", () => {
+    vi.stubEnv("LLM_TEMPERATURE", "0.3");
+    expect(resolveNodeLlm("analystAgent").temperature).toBe(0.3);
+  });
+
+  it("lets a per-node temperature beat the global one", () => {
+    vi.stubEnv("LLM_TEMPERATURE", "0.3");
+    vi.stubEnv("LLM_TEMPERATURE_WRITER_AGENT", "omit");
+    expect(resolveNodeLlm("writerAgent").temperature).toBe("omit");
+    expect(resolveNodeLlm("analystAgent").temperature).toBe(0.3);
+  });
+
+  it("passes 'omit' through instead of parsing it", () => {
+    vi.stubEnv("LLM_TEMPERATURE", "OMIT");
+    expect(resolveNodeLlm("researchAgent").temperature).toBe("omit");
+  });
+
+  it("throws a setup hint on an unparseable temperature", () => {
+    vi.stubEnv("LLM_TEMPERATURE_ANALYST_AGENT", "warm");
+    expect(() => resolveNodeLlm("analystAgent")).toThrow(/LLM_TEMPERATURE_ANALYST_AGENT/);
+    expect(() => resolveNodeLlm("analystAgent")).toThrow(/\.env\.example/);
   });
 });
 
@@ -109,5 +171,40 @@ describe("getLlm", () => {
     vi.stubEnv("LLM_MODEL_RESEARCH_ASSESSOR", "bad-json-model");
     vi.stubEnv("LLM_EXTRA_BODY", "{not json");
     expect(() => getLlm("researchAssessor")).toThrow(SyntaxError);
+  });
+
+  it("drops temperature from the request params when it is 'omit'", () => {
+    vi.stubEnv("LLM_MODEL_WRITER_AGENT", "omit-model");
+    vi.stubEnv("LLM_TEMPERATURE_WRITER_AGENT", "omit");
+    const client = getLlm("writerAgent") as any;
+    expect(client.temperature).toBeUndefined();
+    expect(client.invocationParams({}).temperature).toBeUndefined();
+  });
+
+  it("keeps temperature when it is a number", () => {
+    vi.stubEnv("LLM_MODEL_ANALYST_AGENT", "temp-model");
+    vi.stubEnv("LLM_TEMPERATURE_ANALYST_AGENT", "0.4");
+    const client = getLlm("analystAgent") as any;
+    expect(client.temperature).toBe(0.4);
+    expect(client.invocationParams({}).temperature).toBe(0.4);
+  });
+
+  it("keys clients by temperature, so omit and 0 are distinct", () => {
+    vi.stubEnv("LLM_MODEL_ANALYST_AGENT", "same-model");
+    const zero = getLlm("analystAgent");
+    vi.stubEnv("LLM_TEMPERATURE_ANALYST_AGENT", "omit");
+    const omitted = getLlm("analystAgent");
+    expect(omitted).not.toBe(zero);
+    expect((zero as any).temperature).toBe(0);
+    expect((omitted as any).temperature).toBeUndefined();
+  });
+
+  it("stays on chat/completions unless LLM_USE_RESPONSES_API=1", () => {
+    vi.stubEnv("LLM_MODEL_WRITER_AGENT", "gpt-5.6-some-id");
+    const chat = getLlm("writerAgent") as any;
+    // @langchain/openai would pick /v1/responses for this id; the gateway speaks chat.
+    expect(chat._useResponsesApi({})).toBe(false);
+    vi.stubEnv("LLM_USE_RESPONSES_API", "1");
+    expect((getLlm("writerAgent") as any)._useResponsesApi({})).toBe(true);
   });
 });

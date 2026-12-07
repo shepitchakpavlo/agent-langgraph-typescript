@@ -1,0 +1,167 @@
+{
+  "cell": "REF",
+  "generator": {
+    "model": "dataset reference answers",
+    "effort": null,
+    "perNode": {}
+  },
+  "offset": 0,
+  "limit": 6,
+  "wallMs": 0,
+  "graphOk": 6,
+  "totals": {
+    "usage": {
+      "in": 0,
+      "out": 0,
+      "reasoning": 0,
+      "calls": 0
+    },
+    "costUSD": 0
+  },
+  "samples": [
+    {
+      "index": 0,
+      "question": "What is LangGraph and how does it differ from LangChain?",
+      "reference": "LangGraph is a stateful orchestration framework that extends LangChain with graph-based workflows, cycles, and persistent state management for multi-agent systems.",
+      "answer": "LangGraph is a stateful orchestration framework that extends LangChain with graph-based workflows, cycles, and persistent state management for multi-agent systems.",
+      "answerChars": 163,
+      "context": [
+        "LangGraph is a library for building stateful, multi-actor applications with LLMs. It extends LangChain with graph-based workflows and cycles.",
+        "LangGraph allows you to define agents as nodes in a graph, with edges controlling the flow of information between them.",
+        "Unlike LangChain chains which are linear, LangGraph supports cycles, branching, and persistent state."
+      ],
+      "contextChunks": 3,
+      "contextChars": 0,
+      "verificationStatus": "reference",
+      "latencyMs": 0,
+      "usage": {
+        "in": 0,
+        "out": 0,
+        "reasoning": 0,
+        "calls": 0
+      },
+      "costUSD": 0,
+      "error": null
+    },
+    {
+      "index": 1,
+      "question": "What are vector embeddings used for in RAG systems?",
+      "reference": "Vector embeddings represent text as numerical vectors in high-dimensional space, enabling semantic similarity search for document retrieval in RAG systems.",
+      "answer": "Vector embeddings represent text as numerical vectors in high-dimensional space, enabling semantic similarity search for document retrieval in RAG systems.",
+      "answerChars": 155,
+      "context": [
+        "Vector embeddings are numerical representations of text in a high-dimensional space.",
+        "They enable semantic search by measuring similarity between vectors.",
+        "In RAG systems, embeddings are used to index documents and find relevant context for queries."
+      ],
+      "contextChunks": 3,
+      "contextChars": 0,
+      "verificationStatus": "reference",
+      "latencyMs": 0,
+      "usage": {
+        "in": 0,
+        "out": 0,
+        "reasoning": 0,
+        "calls": 0
+      },
+      "costUSD": 0,
+      "error": null
+    },
+    {
+      "index": 2,
+      "question": "How does the ReAct pattern work in AI agents?",
+      "reference": "ReAct is an agent pattern that interleaves reasoning traces with actions in a loop: Reason → Act → Observe, enabling more transparent and effective problem-solving.",
+      "answer": "ReAct is an agent pattern that interleaves reasoning traces with actions in a loop: Reason → Act → Observe, enabling more transparent and effective problem-solving.",
+      "answerChars": 164,
+      "context": [
+        "The ReAct pattern stands for Reason + Act. It interleaves reasoning traces with actions.",
+        "First, the agent reasons about what to do, then takes an action, then observes the result.",
+        "This loop continues until the agent reaches a final answer or conclusion."
+      ],
+      "contextChunks": 3,
+      "contextChars": 0,
+      "verificationStatus": "reference",
+      "latencyMs": 0,
+      "usage": {
+        "in": 0,
+        "out": 0,
+        "reasoning": 0,
+        "calls": 0
+      },
+      "costUSD": 0,
+      "error": null
+    },
+    {
+      "index": 3,
+      "question": "What is chunking and why does it matter for retrieval quality?",
+      "reference": "Chunking divides documents into smaller segments for embedding. Proper chunk size balances precision in retrieval against preserving contextual meaning.",
+      "answer": "Chunking divides documents into smaller segments for embedding. Proper chunk size balances precision in retrieval against preserving contextual meaning.",
+      "answerChars": 152,
+      "context": [
+        "Chunking is the process of splitting documents into smaller pieces before embedding.",
+        "Smaller chunks can be more precisely matched to queries, improving relevance.",
+        "However, chunks that are too small may lose important context."
+      ],
+      "contextChunks": 3,
+      "contextChars": 0,
+      "verificationStatus": "reference",
+      "latencyMs": 0,
+      "usage": {
+        "in": 0,
+        "out": 0,
+        "reasoning": 0,
+        "calls": 0
+      },
+      "costUSD": 0,
+      "error": null
+    },
+    {
+      "index": 4,
+      "question": "What is the Supervisor pattern in multi-agent systems?",
+      "reference": "The Supervisor pattern uses a central coordinating agent that routes tasks to specialized agents, manages state, and orchestrates communication in multi-agent systems.",
+      "answer": "The Supervisor pattern uses a central coordinating agent that routes tasks to specialized agents, manages state, and orchestrates communication in multi-agent systems.",
+      "answerChars": 167,
+      "context": [
+        "The Supervisor pattern uses a central agent to coordinate multiple specialized agents.",
+        "The Supervisor receives queries and routes them to appropriate agents based on the task.",
+        "It manages state and communication between agents."
+      ],
+      "contextChunks": 3,
+      "contextChars": 0,
+      "verificationStatus": "reference",
+      "latencyMs": 0,
+      "usage": {
+        "in": 0,
+        "out": 0,
+        "reasoning": 0,
+        "calls": 0
+      },
+      "costUSD": 0,
+      "error": null
+    },
+    {
+      "index": 5,
+      "question": "What metrics does RAGAS use to evaluate RAG systems?",
+      "reference": "RAGAS evaluates RAG systems using faithfulness, answer relevancy, context precision, and context recall to measure both retrieval and generation quality.",
+      "answer": "RAGAS evaluates RAG systems using faithfulness, answer relevancy, context precision, and context recall to measure both retrieval and generation quality.",
+      "answerChars": 153,
+      "context": [
+        "RAGAS evaluates RAG systems using four main metrics: faithfulness, answer relevancy, context precision, and context recall.",
+        "Faithfulness measures how well the answer sticks to the provided context.",
+        "Answer relevancy measures how relevant the answer is to the question."
+      ],
+      "contextChunks": 3,
+      "contextChars": 0,
+      "verificationStatus": "reference",
+      "latencyMs": 0,
+      "usage": {
+        "in": 0,
+        "out": 0,
+        "reasoning": 0,
+        "calls": 0
+      },
+      "costUSD": 0,
+      "error": null
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import { getLlm } from "../llm";
 import { webSearch } from "../tools/webSearch";
 import { queryMemoryTool } from "../tools/queryMemory";
 import { saveMemoryTool } from "../tools/saveMemory";
+import { messageText } from "../lib/messageContent";
 
 // Research Agent: Decides which tools to execute using WebSearch and Memory tools
 export async function researchAgent(
@@ -52,7 +53,7 @@ export async function researchAgent(
     new Set(
       state.messages
         .filter((msg: any) => msg.type === "tool" || msg._getType?.() === "tool")
-        .map((msg: any) => msg.content.toString())
+        .map((msg: any) => messageText(msg.content))
     )
   );
 
