@@ -112,7 +112,7 @@ async function example4_langgraphIntegration() {
   import { evaluateRAGTool } from '../src/tools/ragasEvaluation';
   
   // Example usage within a LangGraph node
-  // Note: Automatically uses config from config.ts (OPENCODE_GO_API_KEY, etc.)
+  // Endpoints/models come from the LLM_* and EMBEDDINGS_* variables in .env
   const evaluationResult = await evaluateRAGTool.invoke({
     question: 'What is the capital of France?',
     context: [

@@ -3,13 +3,17 @@ import { OpenAIEmbeddings } from "@langchain/openai";
 import { Document } from "@langchain/core/documents";
 import path from "path";
 import fs from "fs";
+import { getEmbeddingsConfig } from "../config";
 
-// OpenAI embeddings via OpenRouter. 1536 dimensions for text-embedding-3-small.
+// Embeddings endpoint comes from EMBEDDINGS_BASE_URL / EMBEDDINGS_API_KEY /
+// EMBEDDINGS_MODEL (.env). The table's vector length follows the first model
+// used — change the model and the existing table must be rebuilt.
+const embeddingsConfig = getEmbeddingsConfig();
 const embeddings = new OpenAIEmbeddings({
-  model: "openai/text-embedding-3-small",
+  model: embeddingsConfig.model,
   configuration: {
-    apiKey: process.env.OPENROUTER_API_KEY,
-    baseURL: process.env.OPENROUTER_API_BASE,
+    apiKey: embeddingsConfig.apiKey,
+    baseURL: embeddingsConfig.baseUrl,
   },
 });
 

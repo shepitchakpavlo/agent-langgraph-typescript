@@ -45,28 +45,30 @@ def read_input(input_file: Optional[str]) -> Dict[str, Any]:
 
 def get_config(input_data: Dict[str, Any]) -> Dict[str, Any]:
     """Extract configuration from input data with environment variable fallbacks."""
-    api_key = (
-        input_data.get("api_key")
-        or os.environ.get("OPENCODE_GO_API_KEY")
-        or os.environ.get("OPENROUTER_API_KEY")
-        or os.environ.get("OPENAI_API_KEY")
-    )
-    base_url = (
-        input_data.get("baseURL")
-        or os.environ.get("OPENCODE_GO_API_BASE")
-        or os.environ.get("OPENROUTER_API_BASE")
-    )
+    api_key = input_data.get("api_key") or os.environ.get("LLM_API_KEY")
+    base_url = input_data.get("baseURL") or os.environ.get("LLM_BASE_URL")
 
     if not api_key:
         raise ValueError(
-            "API key must be provided via input or OPENCODE_GO_API_KEY/OPENROUTER_API_KEY/OPENAI_API_KEY environment variable"
+            "API key must be provided via input or the LLM_API_KEY environment variable"
+        )
+
+    model = input_data.get("model") or os.environ.get("EVAL_MODEL") or os.environ.get("LLM_MODEL")
+    if not model:
+        raise ValueError(
+            "Model must be provided via input or the EVAL_MODEL/LLM_MODEL environment variable"
         )
 
     return {
         "api_key": api_key,
         "base_url": base_url,
-        "model": input_data.get("model", "minimax-m2.5"),
+        "model": model,
         "metrics": input_data.get("metrics", ["faithfulness", "answer_relevancy"]),
+        "embeddings": {
+            "api_key": input_data.get("embeddings_api_key") or api_key,
+            "base_url": input_data.get("embeddings_base_url") or base_url,
+            "model": input_data.get("embeddings_model"),
+        },
     }
 
 
@@ -84,15 +86,19 @@ def create_llm(config: Dict[str, Any]) -> Any:
 
 def create_embeddings(config: Dict[str, Any]) -> Any:
     """Create and configure the embeddings model."""
+    embeddings_cfg = config.get("embeddings") or {}
+    base_url = embeddings_cfg.get("base_url") or config["base_url"]
     embeddings_model = (
-        "openai/text-embedding-3-small"
-        if config["base_url"]
-        else "text-embedding-3-small"
+        embeddings_cfg.get("model")
+        or ("openai/text-embedding-3-small" if base_url else "text-embedding-3-small")
     )
     langchain_embeddings = LangChainOpenAIEmbeddings(
         model=embeddings_model,
-        openai_api_key=config["api_key"],
-        openai_api_base=config["base_url"],
+        openai_api_key=embeddings_cfg.get("api_key") or config["api_key"],
+        openai_api_base=base_url,
+        # Send raw strings: token-array input is rejected by some gateways
+        # (self-hosted/OpenAI-compatible embedding servers answer "invalid input type").
+        check_embedding_ctx_length=False,
     )
     return LangchainEmbeddingsWrapper(embeddings=langchain_embeddings)
 

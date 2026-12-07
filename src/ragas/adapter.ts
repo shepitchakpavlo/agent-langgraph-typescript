@@ -9,7 +9,7 @@ import { spawn } from 'child_process';
 import { writeFile, readFile, mkdir, unlink } from 'fs/promises';
 import { existsSync } from 'fs';
 import path from 'path';
-import { RAGAS_CONFIG } from '../config';
+import { RAGAS_CONFIG, getEvaluationConfig, getEmbeddingsConfig } from '../config';
 
 /** Runs a Python script with argv (no shell interpolation). */
 function runPython(pythonPath: string, args: string[]): Promise<void> {
@@ -82,14 +82,19 @@ export interface RagasEvaluationResults {
  * Configuration options for RAGAS evaluation
  */
 export interface RagasConfig {
-  /** API key for LLM provider (defaults to OPENCODE_GO_API_KEY) */
+  /** API key for LLM provider (defaults to LLM_API_KEY) */
   api_key?: string;
   
   /** Model to use for evaluation (default from config.ts) */
   model?: string;
   
-  /** Base URL for LLM provider (default from config.ts) */
+  /** Base URL for LLM provider (defaults to LLM_BASE_URL) */
   baseURL?: string;
+
+  /** Embeddings endpoint (RAGAS answer_relevancy needs one) */
+  embeddings_api_key?: string;
+  embeddings_base_url?: string;
+  embeddings_model?: string;
   
   /** Metrics to evaluate */
   metrics?: RagasMetric[];
@@ -118,10 +123,15 @@ export class RagasAdapter {
     const defaultPython = existsSync(venvPython) ? venvPython : 'python3';
 
     // Set default configuration from central config
+    const evaluation = getEvaluationConfig();
+    const embeddings = getEmbeddingsConfig();
     this.config = {
-      api_key: config.api_key || RAGAS_CONFIG.apiKey,
-      model: config.model || RAGAS_CONFIG.model,
-      baseURL: config.baseURL || RAGAS_CONFIG.baseUrl,
+      api_key: config.api_key || evaluation.apiKey,
+      model: config.model || evaluation.model,
+      baseURL: config.baseURL || evaluation.baseUrl,
+      embeddings_api_key: config.embeddings_api_key || embeddings.apiKey,
+      embeddings_base_url: config.embeddings_base_url || embeddings.baseUrl,
+      embeddings_model: config.embeddings_model || embeddings.model,
       metrics: config.metrics || [...RAGAS_CONFIG.defaultMetrics],
       timeout: config.timeout || RAGAS_CONFIG.timeout,
       pythonPath: config.pythonPath || defaultPython,
@@ -151,15 +161,7 @@ export class RagasAdapter {
    * Evaluate multiple RAG samples
    */
   async evaluate(samples: RagasSample[]): Promise<RagasEvaluationResults> {
-    // Prepare input data
-    const inputData = {
-      api_key: this.config.api_key,
-      model: this.config.model,
-      baseURL: this.config.baseURL,
-      metrics: this.config.metrics,
-      timeout: this.config.timeout,
-      samples,
-    };
+    const inputData = this.toInputData(samples);
 
     // Execute Python script
     const resultStr = await this.executePythonScript(inputData);
@@ -186,15 +188,7 @@ export class RagasAdapter {
     const outputFile = outputPath || path.join(tempDir, `ragas_output_${Date.now()}.json`);
 
     // Write input file
-    const inputData = {
-      api_key: this.config.api_key,
-      model: this.config.model,
-      baseURL: this.config.baseURL,
-      metrics: this.config.metrics,
-      timeout: this.config.timeout,
-      samples,
-    };
-    await writeFile(inputFile, JSON.stringify(inputData, null, 2));
+    await writeFile(inputFile, JSON.stringify(this.toInputData(samples), null, 2));
 
     try {
       // Execute Python script with file paths (argv, no shell)
@@ -214,6 +208,21 @@ export class RagasAdapter {
       // Cleanup input file (output file kept for inspection)
       await unlink(inputFile).catch(() => {});
     }
+  }
+
+  /** Payload the Python script understands — single place that maps the config. */
+  private toInputData(samples: RagasSample[]) {
+    return {
+      api_key: this.config.api_key,
+      model: this.config.model,
+      baseURL: this.config.baseURL,
+      embeddings_api_key: this.config.embeddings_api_key,
+      embeddings_base_url: this.config.embeddings_base_url,
+      embeddings_model: this.config.embeddings_model,
+      metrics: this.config.metrics,
+      timeout: this.config.timeout,
+      samples,
+    };
   }
 
   /**

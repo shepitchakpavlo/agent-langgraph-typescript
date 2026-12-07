@@ -7,7 +7,7 @@ import { describe, it, expect } from 'vitest';
 import { spawn } from 'child_process';
 import { existsSync } from 'fs';
 import path from 'path';
-import { RAGAS_CONFIG } from '../config';
+import { getEvaluationConfig } from '../config';
 import { RagasAdapter, evaluateRAGSample } from './adapter';
 import { evaluateRAGTool } from '../tools/ragasEvaluation';
 
@@ -99,9 +99,9 @@ describe.skipIf(!process.env.RAGAS_E2E)('RAGAS Implementation', () => {
   describe('Direct Python Script Call', () => {
     it('spawns the Python evaluation script and parses its JSON output', async () => {
       const mockData = {
-        api_key: RAGAS_CONFIG.apiKey,
-        model: RAGAS_CONFIG.model,
-        baseURL: RAGAS_CONFIG.baseUrl,
+        api_key: getEvaluationConfig().apiKey,
+        model: getEvaluationConfig().model,
+        baseURL: getEvaluationConfig().baseUrl,
         metrics: ['faithfulness'],
         samples: [
           {

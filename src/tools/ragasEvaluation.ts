@@ -35,7 +35,7 @@ export const evaluateRAGTool = tool(
     try {
       // Configure RAGAS (uses defaults from config.ts)
       const config: RagasConfig = {
-        api_key: input.apiKey || RAGAS_CONFIG.apiKey,
+        api_key: input.apiKey,  // defaults to LLM_API_KEY
         model: input.model || RAGAS_CONFIG.model,
         metrics: input.metrics || [...RAGAS_CONFIG.defaultMetrics],
       };
@@ -102,7 +102,7 @@ export async function evaluateRAGOutput(input: RagasEvaluationInput): Promise<{
   lowScores?: string[];
 }> {
   const config: RagasConfig = {
-    api_key: input.apiKey || RAGAS_CONFIG.apiKey,
+    api_key: input.apiKey,  // defaults to LLM_API_KEY
     model: input.model || RAGAS_CONFIG.model,
     metrics: input.metrics || [...RAGAS_CONFIG.defaultMetrics],
   };
