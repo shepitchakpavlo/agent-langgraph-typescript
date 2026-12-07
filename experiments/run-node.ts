@@ -130,6 +130,8 @@ function toMessages(spec: unknown): BaseMessage[] {
 async function main() {
   // ── env BEFORE the singleton is built ──────────────────────────────────────
   process.env.LLM_MODEL = values.model;
+  // Per-node overrides (.env) outrank LLM_MODEL; a cell must control every node.
+  for (const key of Object.keys(process.env)) if (/^LLM_(MODEL|REASONING_EFFORT)_/.test(key)) delete process.env[key];
   if (effort) process.env.LLM_REASONING_EFFORT = effort;
   else delete process.env.LLM_REASONING_EFFORT;
   process.env.EXPERIMENT_MODE = "1";

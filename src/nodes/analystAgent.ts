@@ -1,6 +1,6 @@
 import { AIMessage, HumanMessage, SystemMessage } from "@langchain/core/messages";
 import { AgentState } from "../state";
-import { llm } from "../llm";
+import { getLlm } from "../llm";
 import { ResearchSummarySchema } from "../schemas/researchSummary";
 import { invokeStructured } from "../lib/structuredOutput";
 
@@ -10,7 +10,7 @@ export async function analystAgent(state: AgentState): Promise<Partial<AgentStat
   const researchContext = state.researchData.join("\n\n---\n\n");
 
   const response = await invokeStructured(
-    llm,
+    getLlm("analystAgent"),
     [
       new SystemMessage(
         "You are a research summarizer. Based on the search results gathered, create a comprehensive, well-organized summary. " +

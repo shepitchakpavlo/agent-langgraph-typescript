@@ -1,6 +1,6 @@
 import { AIMessage, HumanMessage, SystemMessage } from "@langchain/core/messages";
 import { AgentState } from "../state";
-import { llm } from "../llm";
+import { getLlm } from "../llm";
 import { FactCheckReportSchema } from "../schemas/factCheckReport";
 import { invokeStructured } from "../lib/structuredOutput";
 import { truncate } from "../lib/truncate";
@@ -21,7 +21,7 @@ export async function factCheckerAgent(state: AgentState): Promise<Partial<Agent
   const reportToVerify = truncate(state.finalReport, 8000, "fact-check report");
 
   const report = await invokeStructured(
-    llm,
+    getLlm("factCheckerAgent"),
     [
       new SystemMessage(
         "You are a fact-checker. Verify the FINAL REPORT against the RESEARCH DATA.\n\n" +

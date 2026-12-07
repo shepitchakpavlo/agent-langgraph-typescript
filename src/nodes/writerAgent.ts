@@ -1,6 +1,6 @@
 import { AIMessage, HumanMessage, SystemMessage } from "@langchain/core/messages";
 import { AgentState } from "../state";
-import { llm } from "../llm";
+import { getLlm } from "../llm";
 import { truncate } from "../lib/truncate";
 
 /**
@@ -12,7 +12,7 @@ export async function writerAgent(state: AgentState): Promise<Partial<AgentState
   const rawResearch = truncate(state.researchData.join("\n\n---\n\n"), 12000, "writer research");
   const originalQuestion = state.userInput || "this topic";
   
-  const response = await llm.invoke([
+  const response = await getLlm("writerAgent").invoke([
     new SystemMessage(
       "You are a professional technical writer. Write a focused, accurate response that directly answers the question.\n" +
       "BALANCED APPROACH:\n" +

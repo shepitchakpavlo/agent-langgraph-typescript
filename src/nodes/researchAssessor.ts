@@ -1,7 +1,7 @@
 import { HumanMessage, SystemMessage } from "@langchain/core/messages";
 import { z } from "zod";
 import { AgentState } from "../state";
-import { llm } from "../llm";
+import { getLlm } from "../llm";
 import { invokeStructured } from "../lib/structuredOutput";
 import { truncate } from "../lib/truncate";
 
@@ -29,7 +29,7 @@ export async function researchAssessor(state: AgentState): Promise<Partial<Agent
   const research = truncate(state.researchData.join("\n\n---\n\n"), 8000, "assessor research");
 
   const assessment = await invokeStructured(
-    llm,
+    getLlm("researchAssessor"),
     [
       new SystemMessage(
         "You decide how much pipeline a question deserves. Both modes end with a written answer; " +

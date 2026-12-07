@@ -50,6 +50,44 @@ function optional(name: string, fallback: () => string): string {
   return process.env[name]?.trim() || fallback();
 }
 
+/** Nodes that can be routed to their own model/effort through env. */
+export const NODE_LLM_KEYS = [
+  'researchAgent',
+  'researchAssessor',
+  'analystAgent',
+  'writerAgent',
+  'factCheckerAgent',
+] as const;
+
+export type LlmNode = (typeof NODE_LLM_KEYS)[number];
+
+/** node -> override env keys. Unset keys fall back to LLM_MODEL / LLM_REASONING_EFFORT. */
+export const NODE_LLM_ENV: Record<LlmNode, { model: string; effort: string }> = {
+  researchAgent: { model: 'LLM_MODEL_RESEARCH_AGENT', effort: 'LLM_REASONING_EFFORT_RESEARCH_AGENT' },
+  researchAssessor: { model: 'LLM_MODEL_RESEARCH_ASSESSOR', effort: 'LLM_REASONING_EFFORT_RESEARCH_ASSESSOR' },
+  analystAgent: { model: 'LLM_MODEL_ANALYST_AGENT', effort: 'LLM_REASONING_EFFORT_ANALYST_AGENT' },
+  writerAgent: { model: 'LLM_MODEL_WRITER_AGENT', effort: 'LLM_REASONING_EFFORT_WRITER_AGENT' },
+  factCheckerAgent: { model: 'LLM_MODEL_FACT_CHECKER_AGENT', effort: 'LLM_REASONING_EFFORT_FACT_CHECKER_AGENT' },
+};
+
+export interface NodeLlmConfig {
+  model: string;
+  /** Undefined when neither the per-node nor the global effort is set. */
+  effort?: string;
+}
+
+/**
+ * Model/effort for one node: per-node env beats the global pair. Resolved at
+ * call time, never at import, so tests can stub env per case.
+ */
+export function resolveNodeLlm(node: LlmNode): NodeLlmConfig {
+  const keys = NODE_LLM_ENV[node];
+  const model = process.env[keys.model]?.trim() || process.env.LLM_MODEL?.trim();
+  if (!model) throw missingEnv(`${keys.model} (or the LLM_MODEL fallback)`);
+  const effort = process.env[keys.effort]?.trim() || process.env.LLM_REASONING_EFFORT?.trim();
+  return { model, effort: effort || undefined };
+}
+
 /**
  * Resolved lazily (never at import) so unit tests and tooling that only need
  * MODEL_CONFIG / RAGAS_CONFIG work without a configured provider.

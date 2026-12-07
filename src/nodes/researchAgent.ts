@@ -1,6 +1,6 @@
 import { HumanMessage, SystemMessage } from "@langchain/core/messages";
 import { AgentState } from "../state";
-import { llm } from "../llm";
+import { getLlm } from "../llm";
 import { webSearch } from "../tools/webSearch";
 import { queryMemoryTool } from "../tools/queryMemory";
 import { saveMemoryTool } from "../tools/saveMemory";
@@ -12,7 +12,7 @@ export async function researchAgent(
   const userInput = state.userInput?.trim();
 
   // Bind the tools to the LLM
-  const llmWithTools = llm.bindTools([webSearch, queryMemoryTool, saveMemoryTool]);
+  const llmWithTools = getLlm("researchAgent").bindTools([webSearch, queryMemoryTool, saveMemoryTool]);
 
   // Check if we already have the initial human message in history
   const hasHumanMessage = state.messages.some(

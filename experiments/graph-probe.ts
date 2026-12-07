@@ -73,6 +73,8 @@ async function runConfig(id: ConfigId) {
   const price = loadPrice(cfg.model);
 
   process.env.LLM_MODEL = cfg.model;
+  // Per-node overrides (.env) outrank LLM_MODEL; a probe config must control every node.
+  for (const key of Object.keys(process.env)) if (/^LLM_(MODEL|REASONING_EFFORT)_/.test(key)) delete process.env[key];
   if (cfg.effort) process.env.LLM_REASONING_EFFORT = cfg.effort;
   else delete process.env.LLM_REASONING_EFFORT;
   process.env.EXPERIMENT_MODE = "1";

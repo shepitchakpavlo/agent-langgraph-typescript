@@ -3,7 +3,7 @@ import { ChatOpenAI } from "@langchain/openai";
 import { InMemoryCache } from "@langchain/core/caches";
 import { BaseCallbackHandler } from "@langchain/core/callbacks/base";
 import type { LLMResult } from "@langchain/core/outputs";
-import { MODEL_CONFIG, getLlmConfig } from "./config";
+import { MODEL_CONFIG, getLlmConfig, resolveNodeLlm, type LlmNode } from "./config";
 
 const llmCache = new InMemoryCache();
 
@@ -15,13 +15,13 @@ const { apiKey, baseUrl } = getLlmConfig();
  * Extra request-body fields. `reasoningEffort` is a typed option, but
  * @langchain/openai 1.8.6 only forwards it for model ids its own
  * `isReasoningModel()` recognises (and never reads the constructor field), so
- * gateway-prefixed ids such as `ocg/…` silently drop it. `modelKwargs` is
+ * gateway-prefixed ids such as `vendor/model` silently drop it. `modelKwargs` is
  * spread into the request body verbatim, which works for any provider.
  */
-function bodyOverrides(): Record<string, unknown> {
+function bodyOverrides(effort?: string): Record<string, unknown> {
   const overrides: Record<string, unknown> = {};
-  const effort = process.env.LLM_REASONING_EFFORT?.trim();
-  if (effort) overrides.reasoning_effort = effort;
+  const resolved = effort ?? process.env.LLM_REASONING_EFFORT?.trim();
+  if (resolved) overrides.reasoning_effort = resolved;
   const raw = process.env.LLM_EXTRA_BODY?.trim();
   if (raw) Object.assign(overrides, JSON.parse(raw)); // bad JSON throws: fail loud
   return overrides;
@@ -69,14 +69,35 @@ export const usageRecorder: BaseCallbackHandler = new (class extends BaseCallbac
   }
 })();
 
-export const llm = new ChatOpenAI({
-  model: MODEL_CONFIG.DEFAULT_MODEL,  // LLM_MODEL
-  temperature: MODEL_CONFIG.DEFAULT_TEMPERATURE,
-  cache: llmCache,
-  configuration: {
-    apiKey,
-    baseURL: baseUrl,
-  },
-  modelKwargs: bodyOverrides(),
-  ...(process.env.EXPERIMENT_MODE === "1" ? { callbacks: [usageRecorder] } : {}),
-});
+function buildLlm(model: string, effort?: string): ChatOpenAI {
+  return new ChatOpenAI({
+    model,
+    temperature: MODEL_CONFIG.DEFAULT_TEMPERATURE,
+    cache: llmCache,
+    configuration: {
+      apiKey,
+      baseURL: baseUrl,
+    },
+    modelKwargs: bodyOverrides(effort),
+    ...(process.env.EXPERIMENT_MODE === "1" ? { callbacks: [usageRecorder] } : {}),
+  });
+}
+
+// One client per (node, model, effort). Keyed by node too, so two nodes that
+// happen to share a model still get their own client (and usage attribution).
+const nodeClients = new Map<string, ChatOpenAI>();
+
+/** Per-node client; env is read on every call, clients are cached. */
+export function getLlm(node: LlmNode): ChatOpenAI {
+  const { model, effort } = resolveNodeLlm(node);
+  const key = `${node}|${model}|${effort ?? ""}`;
+  let client = nodeClients.get(key);
+  if (!client) {
+    client = buildLlm(model, effort);
+    nodeClients.set(key, client);
+  }
+  return client;
+}
+
+/** Global-fallback client (LLM_MODEL / LLM_REASONING_EFFORT), kept for compatibility. */
+export const llm = buildLlm(MODEL_CONFIG.DEFAULT_MODEL);
