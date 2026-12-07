@@ -90,6 +90,18 @@ yarn ui
 yarn eval
 ```
 
+## Testing
+
+```bash
+yarn tsc --noEmit        # type-check
+yarn test                # unit tests, no network
+yarn test:integration    # RAGAS end-to-end (RAGAS_E2E=1, real APIs + Python venv)
+```
+
+`yarn test` type-checks nothing — it runs the LanceDB memory store test; the
+RAGAS suite is skipped unless `RAGAS_E2E=1`, and that path needs a live
+provider plus `.venv` — see [`ragas/README.md`](./ragas/README.md).
+
 ## Project Structure
 
 - `src/graph.ts`: Workflow definition with nodes and conditional edges, SQLite checkpointer.
