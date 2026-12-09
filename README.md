@@ -124,6 +124,8 @@ Source for all four: [`experiments/README.md`](./experiments/README.md).
 [writer]      → produces final grounded report
 ```
 
+A full unedited run: [📄 docs/sample-run.md](docs/sample-run.md)
+
 **Evaluation.** The RAGAS suite is opt-in: `yarn eval` needs a live OpenAI-compatible
 provider and the Python `.venv` behind `ragas/evaluate.py` (see [`ragas/README.md`](./ragas/README.md)).
 Its output (`evaluation-report.json`) is a local run artifact and is not committed — scores vary
