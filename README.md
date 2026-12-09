@@ -10,6 +10,103 @@ The application uses **LangGraph** to orchestrate a research workflow:
 3.  **Analyst Agent**: Synthesizes the search results into a structured JSON analysis.
 4.  **Fact-Checker Agent**: Verifies claims against the retrieved research.
 5.  **Writer Agent**: Produces the final grounded report.
+6.  **Research Assessor**: Decides whether the question needs the full pipeline or a direct answer.
+7.  **Finish**: Asserts a report exists before the graph exits.
+
+## Architecture
+
+```mermaid
+graph TD
+    START([START]) --> supervisor[supervisor]
+    supervisor -->|nextAgent| researchAgent[researchAgent]
+    supervisor -->|nextAgent| analystAgent[analystAgent]
+    supervisor -->|nextAgent| factCheckerAgent[factCheckerAgent]
+    supervisor -->|nextAgent| writerAgent[writerAgent]
+    supervisor -->|nextAgent| researchAssessor[researchAssessor]
+    supervisor -->|FINISH| finish[finish]
+    researchAgent -->|tool calls| tools["tools / ToolNode"]
+    researchAgent -->|no tool calls| supervisor
+    tools --> researchAgent
+    analystAgent --> supervisor
+    factCheckerAgent --> supervisor
+    writerAgent --> supervisor
+    researchAssessor --> supervisor
+    finish --> END([END])
+```
+
+The supervisor is a state table, not a model: it reads `finalReport`, `verificationStatus`,
+`mode` and the attempt counters and returns the next node. `researchAgent` loops through
+`tools` until it answers without a tool call; every other agent returns to the supervisor.
+
+## Design decisions
+
+**Supervisor is a state → node table, not an LLM router.** Rejected: an LLM router. Working
+from prose rules it invented routing rules the prompt never gave and exited with no report; the
+same state also routed differently across runs. Ambiguity is now confined to `researchAssessor`,
+and attempt caps live in state, incremented on dispatch — the exact place they are checked.
+
+**Structured output runs through forced function calling.** Rejected: the `jsonSchema` response
+format. Some OpenAI-compatible gateways return empty content for it; tool calling is the
+reliable path. Validation failures retry before the node fails.
+
+**LanceDB is accessed directly.** Rejected: `@langchain/community`'s vectorstore. That package
+is sunset, so `src/lib/memory.ts` is a minimal store over the `@lancedb/lancedb` client with
+cosine distance and embeddings from `EMBEDDINGS_*`.
+
+**Model, effort and temperature are per node and resolved at call time.** Rejected: one global
+model. The measured optimum differs per node, so per-node keys such as `LLM_MODEL_WRITER_AGENT`,
+`LLM_REASONING_EFFORT_WRITER_AGENT` and `LLM_TEMPERATURE_WRITER_AGENT` override the `LLM_*`
+fallback; env is read on every call so tests and experiment cells can swap it.
+
+**A run that ends without a report is a bug, not a bad answer.** Rejected: substituting a
+placeholder. `requireFinalReport` throws on an empty `finalReport`, and `FINISH` is a node rather
+than a bare edge, so the exit is asserted instead of assumed.
+
+**Metrics are reported, not imputed.** In the report a missing metric renders as `—`, never
+`0.0`. Cost is list price with the cache-read discount ignored, so quoted cost is an upper bound;
+p50 is the median node-call wall time, not a pipeline number.
+
+## Measured results
+
+![Per-node model/effort matrix](experiments/report/report.png)
+
+*Quality vs mean cost per call for every cell, with the Pareto frontier, effort slopes and the
+per-node cost split.*
+
+Fixture suites carry independently authored ground truth and are scored by a deterministic grader:
+no LLM judge, no network. The final matrix is 45 cells (9 model/effort combinations × 5 nodes ×
+3 independent reps) at $0.7863 total list cost.
+
+| node | model | effort | quality | validity | cost $ |
+|---|---|---|---|---|---|
+| writer | ocg/deepseek-v4.1-flash | high | 0.983 ± 0.020 | 95% ± 4% | $0.00764 |
+| writer | ocg/mimo-v2.6-flash | low | 0.965 ± 0.024 | 93% ± 0% | $0.00665 |
+| writer | ocg/glm-5.3-flash | minimal | 0.946 ± 0.021 | 100% ± 0% | $0.00694 |
+| analyst | ocg/deepseek-v4.1-flash | none | 0.919 ± 0.045 | 67% ± 5% | $0.00792 |
+| analyst | ocg/glm-5.3-flash | minimal | 0.835 ± 0.004 | 91% ± 0% | $0.00591 |
+| analyst | ocg/mimo-v2.6-flash | low | 0.785 ± 0.068 | 79% ± 10% | $0.00549 |
+
+Quality is weighted ground-truth coverage; validity is the share of cases structurally usable and
+asserting nothing forbidden.
+
+Winner rule: cheapest cell within 0.03 quality of the node's best and validity ≥ 0.9; if none
+qualifies, best validity. Analyst has no cell that meets both, so it falls back to best validity.
+
+Full matrix and per-case checks: [`experiments/results/final/summary.md`](./experiments/results/final/summary.md).
+Harness, metric definitions and fixtures: [`experiments/README.md`](./experiments/README.md).
+
+## Limitations
+
+- Writer failures are relevance, not arithmetic: it drags irrelevant distractor numbers into the
+  report (`w12`) and drops the comparison rates when a question asks for three (`w14`).
+- Analyst validity is the weak axis: it pads thin research (`a3`), copies distractor numbers
+  (`a7`), and its highest-quality cell scores 0.919 at 67% validity.
+- The fact-checker's single miss is a false flag — it treats a correct inference as unverifiable
+  (`fc11`); it produced no false passes across the six drift types.
+- `reasoning_effort` shows no consistent quality effect on this route: reasoning tokens move,
+  quality does not.
+
+Source for all four: [`experiments/README.md`](./experiments/README.md).
 
 ## Example Output
 
@@ -105,7 +202,7 @@ provider plus `.venv` — see [`ragas/README.md`](./ragas/README.md).
 - `src/state.ts`: State definition using `Annotation.Root`, plus attempt counters that cap the supervisor loop.
 - `src/index.ts`: Remote CLI client — streams a run from the local `yarn dev` server (`:2024`).
 - `src/cli.tsx` + `src/app.tsx`, `src/components/`, `src/hooks/`: Ink terminal UI over the same graph.
-- `src/nodes/`: Agent implementations (`supervisor`, `researchAgent`, `analystAgent`, `factCheckerAgent`, `writerAgent`).
+- `src/nodes/`: Agent implementations (`supervisor`, `researchAgent`, `researchAssessor`, `analystAgent`, `factCheckerAgent`, `writerAgent`, `finish`).
 - `src/tools/`: Tool definitions (`webSearch`, `queryMemory`, `saveMemory`, `ragasEvaluation`).
 - `src/lib/memory.ts`: Direct LanceDB store (cosine distance) with embeddings from `EMBEDDINGS_*`; table vector length follows the first embedding model used.
 - `src/config.ts`: model ids, `GRAPH_CONFIG` (per-run recursion limit), RAGAS defaults; endpoints resolve lazily from env.
