@@ -37,27 +37,32 @@ yarn start "research topic"
 
 ### Type Checking and Tests
 ```bash
-yarn tsc --noEmit
-yarn test              # unit tests, no network
-yarn test:integration  # RAGAS end-to-end (real APIs + Python), opt-in
+yarn tsc --noEmit       # clean
+yarn test               # 51 passed / 4 skipped, no network
+yarn test:integration   # RAGAS end-to-end, opt-in (RAGAS_E2E=1; live provider + .venv)
 ```
+
+CI (`.github/workflows/ci.yml`) runs `yarn install --immutable`, `yarn tsc --noEmit` and `yarn test` on Node 20 (`engines: >=20`).
 
 ## Architecture and Workflow
 The workflow is defined in `src/graph.ts` using a `StateGraph`.
 
 ### Modern Features Implemented
+- **Deterministic routing**: the `supervisor` is a state → next-node table with no LLM call. Attempt caps (`writerAttempts` / `researcherAttempts` / `maxAttempts`) are incremented on dispatch — the exact point the cap is checked — and a run that reaches the end without a report throws via `requireFinalReport`.
+- **Research assessor**: `researchAssessor` is the graph's only LLM judgement. It gates a `direct` path (writer only, `verificationStatus: "skipped"`) against a `full` path (analyst + fact-check loop).
 - **ToolNode for Execution**: `ToolNode` + `toolsCondition` handle the research/tool loop.
 - **Structured Output**: `src/lib/structuredOutput.ts` wraps `.withStructuredOutput()` with retries; schemas are Zod.
 - **Persistent Threads**: the graph is compiled with a `SqliteSaver` (`CHECKPOINT_DB_PATH`, default `data/checkpoints.sqlite`). Set `CHECKPOINTER=memory` when a host injects its own checkpointer.
 - **Long-term memory**: LanceDB with cosine distance and dedupe on save.
 
 ### Graph Structure
-- **Nodes**: `supervisor`, `researchAgent`, `tools` (ToolNode), `analystAgent`, `writerAgent`, `factCheckerAgent`.
+- **Nodes**: `supervisor`, `researchAgent`, `tools` (ToolNode), `researchAssessor`, `analystAgent`, `writerAgent`, `factCheckerAgent`, `finish`.
 - **Edges**:
   - `START` -> `supervisor`
-  - `supervisor` -> any agent, or `END` on `FINISH`
-  - `researchAgent` <-> `tools` (tool loop), otherwise back to `supervisor`
-  - `analystAgent` / `writerAgent` / `factCheckerAgent` -> `supervisor`
+  - `supervisor` -> `researchAgent` / `researchAssessor` / `analystAgent` / `writerAgent` / `factCheckerAgent` / `finish`, conditional on `state.nextAgent`
+  - `researchAgent` <-> `tools` via `toolsCondition`, otherwise back to `supervisor`
+  - `researchAssessor` / `analystAgent` / `writerAgent` / `factCheckerAgent` -> `supervisor`
+  - `finish` -> `END`
 
 ## Key Files
 - `src/index.ts`: Remote SDK client (`yarn start "<topic>"`), requires `yarn dev`.
