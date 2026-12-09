@@ -25,18 +25,15 @@ The application uses **LangGraph** to orchestrate a research workflow:
 [writer]      → produces final grounded report
 ```
 
-**RAGAS evaluation scores** (from `evaluation-report.json`):
+**Evaluation.** The RAGAS suite is opt-in: `yarn eval` needs a live OpenAI-compatible
+provider and the Python `.venv` behind `ragas/evaluate.py` (see [`ragas/README.md`](./ragas/README.md)).
+Its output (`evaluation-report.json`) is a local run artifact and is not committed — scores vary
+with the provider, model and judge, so a committed snapshot would go stale.
 
-| Metric | Score |
-|---|---|
-| Faithfulness | 0.64 |
-| Answer Relevancy | 0.60 |
-| Context Precision | 0.99 |
-| Context Recall | 0.80 |
-
-15/15 queries scored, 0 errors, overall 0.7571 (`yarn eval`).
-
-Full per-sample results: [`evaluation-report.json`](./evaluation-report.json) (`yarn eval` regenerates it).
+For committed, reproducible evidence see
+[`experiments/results/final/summary.md`](./experiments/results/final/summary.md) — a per-node
+model/effort matrix produced by the deterministic grader in `experiments/grade.ts` (no judge,
+no network) — and [`experiments/README.md`](./experiments/README.md) for the harness itself.
 
 ## Prerequisites
 
