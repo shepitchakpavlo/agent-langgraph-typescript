@@ -1,16 +1,17 @@
 # RAGAS Python Dependencies
 # Install with: pip install -r requirements.txt
+# Pinned to the versions installed in the working .venv (Python 3.12).
 
 # Core RAGAS
-ragas
+ragas==0.4.4
 
 # LLM providers
-openai>=1.0.0
+openai==3.65.0
 
 # Optional but recommended
-langchain-core>=0.2.0
-langchain-openai>=0.1.0
+langchain-core==1.9.2
+langchain-openai==1.8.7
 
 # Utilities
-datasets>=2.14.0
-pandas>=1.5.0
+datasets==5.2.0
+pandas==3.1.2

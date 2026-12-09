@@ -1931,8 +1931,6 @@ __metadata:
     vite: "npm:^8.4.1"
     vitest: "npm:^5.1.2"
     zod: "npm:^4.6.7"
-  bin:
-    research-cli: ./dist/cli.js
   languageName: unknown
   linkType: soft
 

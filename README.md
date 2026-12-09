@@ -1,3 +1,5 @@
+![ci](https://github.com/shepitchakpavlo/agent-langgraph-typescript/actions/workflows/ci.yml/badge.svg)
+
 # LangGraph Research Agents (Modern Features)
 
 This project is a TypeScript-based implementation of a multi-agent research system using **LangGraph**. It demonstrates modern LangGraph features like `ToolNode`, structured output, and persistent memory.
@@ -134,7 +136,7 @@ no network) — and [`experiments/README.md`](./experiments/README.md) for the h
 
 ## Prerequisites
 
-- Node.js 18+
+- Node.js 20+
 - Yarn 4 (node-modules linker)
 - Any OpenAI-compatible API for chat (tool calling required) and embeddings
 - Tavily API key

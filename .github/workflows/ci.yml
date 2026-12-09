@@ -1,0 +1,25 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      # Dummy provider config: src/lib/memory.ts resolves embeddings at import.
+      LLM_BASE_URL: http://localhost:0/v1
+      LLM_API_KEY: test
+      LLM_MODEL: test
+      EMBEDDINGS_MODEL: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: corepack enable
+      - run: yarn install --immutable
+      - run: yarn tsc --noEmit
+      - run: yarn test
