@@ -401,9 +401,18 @@ const cells = [...byCell.values()].map((list) => {
     effort: r.effort,
     n: list.length,
     validity: list.filter((g) => g.res.valid).length / (list.length || 1),
-    boundsRate:
-      list.filter((g) => (g.res.checks as { inBounds?: boolean }).inBounds !== false).length /
-      (list.length || 1),
+    // Only cells whose node defines a word bound can report one. Counting
+    // "no bound defined" as "in bounds" printed 100% for four of the five nodes.
+    boundsRate: (() => {
+      const bounded = list.filter(
+        (g) => typeof (g.res.checks as { inBounds?: boolean }).inBounds === "boolean",
+      );
+      if (bounded.length === 0) return null;
+      return (
+        bounded.filter((g) => (g.res.checks as { inBounds?: boolean }).inBounds === true).length /
+        bounded.length
+      );
+    })(),
     quality: meanQ,
     /** Population variance of per-case quality: 0 means the cell is saturated. */
     qualityVariance: variance,
@@ -422,7 +431,7 @@ const cells = [...byCell.values()].map((list) => {
   };
 });
 
-const pct = (x: number) => `${(x * 100).toFixed(0)}%`;
+const pct = (x: number | null) => (x === null ? "—" : `${(x * 100).toFixed(0)}%`);
 const md = [
   "| node | model | effort | n | validity | bounds | quality | in | out | reasoning | cost $ | p50 ms |",
   "|---|---|---|---|---|---|---|---|---|---|---|---|",

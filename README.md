@@ -167,15 +167,19 @@ questions, against hand-written reference answers, with a live provider
 | **overall** | **0.524** | |
 
 40/40 runs produced an answer (30 verified, 7 skipped by the `direct` path, 3 unverified), mean
-graph latency 32.2 s. The honest reading: **the answers are mostly supported by the retrieved
-context, but the retrieval misses required facts** — recall 0.21 says roughly four in five
-reference facts never make it into the context window. `web_search` takes Tavily's top results
-and `query_memory` returns a fixed top-k, and nothing reranks or iterates on a gap. That is the
-next real improvement, not a model swap.
+graph latency 32.2 s across the 35 fresh runs — the other 5 were cache hits and report no timing.
+The honest reading: **the answers are mostly supported by the retrieved context, but the retrieval
+misses required facts** — recall 0.21 says roughly four in five reference facts never make it into
+the context window. `web_search` takes Tavily's top five results and `query_memory` returns three
+neighbours; nothing reranks, reformulates the query, or expands on low recall. The one existing
+recovery path is bounded and different: a fact-check that finds only *missing* claims sends the
+researcher back for new research (up to three attempts). That is the next real improvement, not a
+model swap.
 
 Raw per-sample scores, including every question, answer and retrieved context:
-[`docs/eval/ragas-2026-12-10.json`](docs/eval/ragas-2026-12-10.json). Regenerate with `yarn eval`
-(needs the live provider, `.venv` and Python deps from [`ragas/README.md`](ragas/README.md)).
+[`docs/eval/ragas-2026-12-10.json`](docs/eval/ragas-2026-12-10.json) — a copy of the
+`evaluation-report.json` that `yarn eval` writes at the repo root (that file is git-ignored, so
+re-running the evaluation does not update the committed snapshot; copy it here with a new date).
 
 ## Example Output
 
