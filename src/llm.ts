@@ -3,21 +3,10 @@ import { InMemoryCache } from "@langchain/core/caches";
 import { BaseCallbackHandler } from "@langchain/core/callbacks/base";
 import type { LLMResult } from "@langchain/core/outputs";
 import { ChatOpenAI } from "@langchain/openai";
-import {
-  getLlmConfig,
-  type LlmNode,
-  MODEL_CONFIG,
-  resolveNodeLlm,
-  resolveTemperature,
-  type Temperature,
-} from "./config";
+import { getLlmConfig, type LlmNode, resolveNodeLlm, type Temperature } from "./config";
 import { demoLlm, isDemo } from "./lib/demo";
 
 const llmCache = new InMemoryCache();
-
-// Provider comes from LLM_BASE_URL / LLM_API_KEY / LLM_MODEL (.env) — any
-// OpenAI-compatible endpoint that supports tool calling + structured output.
-const { apiKey, baseUrl } = getLlmConfig();
 
 /**
  * Extra request-body fields. `reasoningEffort` is a typed option, but
@@ -79,6 +68,10 @@ export const usageRecorder: BaseCallbackHandler = new (class extends BaseCallbac
 })();
 
 function buildLlm(model: string, effort: string | undefined, temperature: Temperature): ChatOpenAI {
+  // Provider comes from LLM_BASE_URL / LLM_API_KEY (.env) — any OpenAI-compatible
+  // endpoint that supports tool calling + structured output. Resolved here, not at
+  // import, so importing the graph without a provider does not throw.
+  const { apiKey, baseUrl } = getLlmConfig();
   // Opt in only when the gateway really implements /v1/responses.
   const useResponsesApi = process.env.LLM_USE_RESPONSES_API === "1";
   const client = new ChatOpenAI({
@@ -125,6 +118,3 @@ export function getLlm(node: LlmNode): ChatOpenAI {
   }
   return client;
 }
-
-/** Global-fallback client (LLM_MODEL / LLM_REASONING_EFFORT), kept for compatibility. */
-export const llm = buildLlm(MODEL_CONFIG.DEFAULT_MODEL, undefined, resolveTemperature());
