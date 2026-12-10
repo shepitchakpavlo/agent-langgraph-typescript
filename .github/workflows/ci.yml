@@ -1,5 +1,10 @@
 name: ci
 
+# Least privilege: the workflow only reads the repo. Actions stay on major tags;
+# SHA-pinning them is a separate supply-chain change.
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]
@@ -12,7 +17,8 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
-          node-version: 20
+          # Node 20 is End-of-Life since 2026-04-30; keep CI on the local LTS.
+          node-version: 22
       - run: corepack enable
       - run: yarn install --immutable
       - run: yarn lint

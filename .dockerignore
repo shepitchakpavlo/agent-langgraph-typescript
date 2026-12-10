@@ -7,3 +7,8 @@ data
 experiments/runs
 evaluation-report.json
 *.log
+
+# Secrets never enter a build context; the committed template may.
+.env
+.env.*
+!.env.example

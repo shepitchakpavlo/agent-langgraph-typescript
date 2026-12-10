@@ -4,7 +4,7 @@
 #   docker build -t langgraph-research .
 #   docker run --rm -e DEMO_MODE=1 langgraph-research                   # scripted demo
 #   docker run --rm --env-file .env langgraph-research "what is LangGraph?"
-FROM node:20 AS build
+FROM node:22 AS build
 WORKDIR /app
 
 RUN corepack enable
@@ -18,13 +18,21 @@ COPY tsconfig.json biome.json langgraph.json ./
 COPY src ./src
 RUN yarn build
 
-FROM node:20-slim
+# Runtime: production dependencies only, non-root. TypeScript, vitest and
+# esbuild stay in the build stage instead of shipping in the final image.
+FROM node:22-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production CHECKPOINTER=memory
 
-COPY --from=build /app/node_modules ./node_modules
+RUN corepack enable
+
+COPY package.json yarn.lock .yarnrc.yml ./
+COPY .yarn/releases ./.yarn/releases
+RUN yarn workspaces focus --production && yarn cache clean
+
 COPY --from=build /app/dist ./dist
-COPY --from=build /app/package.json ./
+
+USER node
 
 ENTRYPOINT ["node", "dist/index.js"]
 CMD ["Compare LangGraph's ToolNode with a hand-written tool-calling loop."]
