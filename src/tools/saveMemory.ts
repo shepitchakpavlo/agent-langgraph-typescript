@@ -1,23 +1,22 @@
+import { Document } from "@langchain/core/documents";
 import { DynamicTool } from "@langchain/core/tools";
 import { getVectorStore } from "../lib/memory";
-import { Document } from "@langchain/core/documents";
 import { retry } from "../lib/retry";
 
 /**
  * Get vector store with retry logic for connection errors
  */
 async function getVectorStoreWithRetry() {
-  const vectorStore = await retry(
-    () => getVectorStore() as Promise<any>,
-    {
-      maxAttempts: 2,
-      initialDelay: 1000,
-      backoffMultiplier: 1.5,
-      onRetry: (attempt, error, delay) => {
-        console.log(`[saveMemory] Vector store connection retry ${attempt}/2 after ${Math.round(delay)}ms`);
-      },
-    }
-  );
+  const vectorStore = await retry(() => getVectorStore() as Promise<any>, {
+    maxAttempts: 2,
+    initialDelay: 1000,
+    backoffMultiplier: 1.5,
+    onRetry: (attempt, _error, delay) => {
+      console.log(
+        `[saveMemory] Vector store connection retry ${attempt}/2 after ${Math.round(delay)}ms`,
+      );
+    },
+  });
   return vectorStore;
 }
 
@@ -31,7 +30,7 @@ async function checkExistingWithRetry(vectorStore: any, content: string) {
       maxAttempts: 2,
       initialDelay: 1000,
       backoffMultiplier: 1.5,
-    }
+    },
   );
   return results;
 }
@@ -40,17 +39,14 @@ async function checkExistingWithRetry(vectorStore: any, content: string) {
  * Add documents with retry logic
  */
 async function addDocumentsWithRetry(vectorStore: any, docs: Document[]) {
-  await retry(
-    () => vectorStore.addDocuments(docs),
-    {
-      maxAttempts: 2,
-      initialDelay: 1000,
-      backoffMultiplier: 1.5,
-      onRetry: (attempt, error, delay) => {
-        console.log(`[saveMemory] Document save retry ${attempt}/2 after ${Math.round(delay)}ms`);
-      },
-    }
-  );
+  await retry(() => vectorStore.addDocuments(docs), {
+    maxAttempts: 2,
+    initialDelay: 1000,
+    backoffMultiplier: 1.5,
+    onRetry: (attempt, _error, delay) => {
+      console.log(`[saveMemory] Document save retry ${attempt}/2 after ${Math.round(delay)}ms`);
+    },
+  });
 }
 
 /**
@@ -58,7 +54,8 @@ async function addDocumentsWithRetry(vectorStore: any, docs: Document[]) {
  */
 export const saveMemoryTool = new DynamicTool({
   name: "save_to_memory",
-  description: "Save NEW high-quality research findings or technical summaries to the long-term memory. IMPORTANT: DO NOT use this tool for information that was already retrieved from memory via 'query_memory'. Use it only for new info gathered from web search.",
+  description:
+    "Save NEW high-quality research findings or technical summaries to the long-term memory. IMPORTANT: DO NOT use this tool for information that was already retrieved from memory via 'query_memory'. Use it only for new info gathered from web search.",
   func: async (content: string) => {
     try {
       const vectorStore = await getVectorStoreWithRetry();
@@ -66,7 +63,7 @@ export const saveMemoryTool = new DynamicTool({
       // Check for existing similar content to avoid redundancy
       const existing = await checkExistingWithRetry(vectorStore, content);
       if (existing && existing.length > 0) {
-        const [doc, score] = existing[0];
+        const [_doc, score] = existing[0];
         // Cosine distance (lib/memory.ts): 0.1 ≈ cosine similarity 0.9.
         if (score !== null && score < 0.1) {
           return "This information is already present in long-term memory. Skipping redundant save.";

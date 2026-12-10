@@ -1,28 +1,29 @@
 import { HumanMessage, SystemMessage } from "@langchain/core/messages";
-import { AgentState } from "../state";
+import { messageText } from "../lib/messageContent";
 import { getLlm } from "../llm";
-import { webSearch } from "../tools/webSearch";
+import type { AgentState } from "../state";
 import { queryMemoryTool } from "../tools/queryMemory";
 import { saveMemoryTool } from "../tools/saveMemory";
-import { messageText } from "../lib/messageContent";
+import { webSearch } from "../tools/webSearch";
 
 // Research Agent: Decides which tools to execute using WebSearch and Memory tools
-export async function researchAgent(
-  state: AgentState,
-): Promise<Partial<AgentState>> {
+export async function researchAgent(state: AgentState): Promise<Partial<AgentState>> {
   const userInput = state.userInput?.trim();
 
   // Bind the tools to the LLM
-  const llmWithTools = getLlm("researchAgent").bindTools([webSearch, queryMemoryTool, saveMemoryTool]);
+  const llmWithTools = getLlm("researchAgent").bindTools([
+    webSearch,
+    queryMemoryTool,
+    saveMemoryTool,
+  ]);
 
   // Check if we already have the initial human message in history
   const hasHumanMessage = state.messages.some(
     (msg: any) => msg._getType?.() === "human" || msg.type === "human",
   );
 
-  const inputMessages = hasHumanMessage || !userInput
-    ? []
-    : [new HumanMessage(`Research this topic: ${userInput}`)];
+  const inputMessages =
+    hasHumanMessage || !userInput ? [] : [new HumanMessage(`Research this topic: ${userInput}`)];
 
   const response = await llmWithTools.invoke([
     new SystemMessage(
@@ -47,21 +48,19 @@ export async function researchAgent(
   // The actual population of researchData is better done in a post-tool node or by analyzing history.
   // However, the document says the Researcher "populates with search results".
   // Let's refine the logic to check if we have any ToolMessages in the state that aren't in researchData yet.
-  
+
   // Extract unique research data from tool calls in history
   const researchSnippets = Array.from(
     new Set(
       state.messages
         .filter((msg: any) => msg.type === "tool" || msg._getType?.() === "tool")
-        .map((msg: any) => messageText(msg.content))
-    )
+        .map((msg: any) => messageText(msg.content)),
+    ),
   );
 
   // Only carry snippets not already in state: the reducer concatenates, so
   // re-sending the whole history would grow researchData quadratically.
-  const newSnippets = researchSnippets.filter(
-    (snippet) => !state.researchData.includes(snippet)
-  );
+  const newSnippets = researchSnippets.filter((snippet) => !state.researchData.includes(snippet));
 
   return {
     messages: [...inputMessages, response],

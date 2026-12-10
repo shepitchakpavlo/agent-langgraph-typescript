@@ -82,7 +82,7 @@ export class CacheWrapper<T> {
 
 /**
  * Higher-order function that wraps any async function with caching
- * 
+ *
  * Usage:
  * ```ts
  * const searchCache = new CacheWrapper({ ttl: 300000 }); // 5 minutes
@@ -92,14 +92,14 @@ export class CacheWrapper<T> {
  *   return results;
  * });
  * ```
- * 
+ *
  * @param cache - CacheWrapper instance
  * @param fn - Async function to wrap with caching
  * @returns Wrapped function with caching behavior
  */
 export function withCache<T extends any[], R>(
   cache: CacheWrapper<R>,
-  fn: (...args: T) => Promise<R>
+  fn: (...args: T) => Promise<R>,
 ): (...args: T) => Promise<R> {
   return async (...args: T): Promise<R> => {
     // Generate cache key from arguments (simple for now)

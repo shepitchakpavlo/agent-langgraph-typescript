@@ -1,4 +1,4 @@
-import { AgentState, requireFinalReport } from "../state";
+import { type AgentState, requireFinalReport } from "../state";
 
 /**
  * Finish: the single terminal node before END.

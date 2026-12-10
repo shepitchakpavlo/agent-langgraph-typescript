@@ -1,6 +1,6 @@
 import { Annotation, MessagesAnnotation } from "@langchain/langgraph";
-import { ResearchSummary } from "./schemas/researchSummary";
-import { FactCheckReport } from "./schemas/factCheckReport";
+import type { FactCheckReport } from "./schemas/factCheckReport";
+import type { ResearchSummary } from "./schemas/researchSummary";
 
 // Central source of truth for node names to avoid duplication
 export const AGENTS = {

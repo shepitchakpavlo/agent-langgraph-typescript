@@ -1,4 +1,6 @@
 #!/usr/bin/env -S npx tsx
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 /**
  * One process = one (node, model, effort) cell.
  *
@@ -11,10 +13,8 @@
  * singleton in src/llm.ts is built once, for this cell only.
  */
 import { parseArgs } from "node:util";
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { AIMessage, HumanMessage, ToolMessage } from "@langchain/core/messages";
 import type { BaseMessage } from "@langchain/core/messages";
+import { AIMessage, HumanMessage, ToolMessage } from "@langchain/core/messages";
 import type { AgentState } from "../src/state";
 
 const NODES = {
@@ -38,11 +38,13 @@ const { values } = parseArgs({
 });
 
 const node = values.node as NodeKey | undefined;
-if (!node || !(node in NODES)) throw new Error(`--node must be one of ${Object.keys(NODES).join("|")}`);
+if (!node || !(node in NODES))
+  throw new Error(`--node must be one of ${Object.keys(NODES).join("|")}`);
 if (!values.fixture) throw new Error("--fixture is required");
 if (!values.model) throw new Error("--model is required");
 
-const effort = values.effort && !["off", "none", ""].includes(values.effort) ? values.effort : undefined;
+const effort =
+  values.effort && !["off", "none", ""].includes(values.effort) ? values.effort : undefined;
 const limit = values.limit ? Number(values.limit) : Infinity;
 const modelTag = values.model.replace(/[^\w.]+/g, "-");
 const runId = `${node}-${modelTag}-${effort ?? "default"}-${new Date().toISOString().replace(/[:.]/g, "-")}`;
@@ -60,7 +62,11 @@ function takeUsage(): UsageTotals {
       input_token_details?: { cache_read?: number };
       output_token_details?: { reasoning?: number };
     } | null;
-    tokenUsage?: { promptTokens?: number; completionTokens?: number; completion_tokens?: number } | null;
+    tokenUsage?: {
+      promptTokens?: number;
+      completionTokens?: number;
+      completion_tokens?: number;
+    } | null;
   }>;
   const t: UsageTotals = { in: 0, out: 0, reasoning: 0, cached: 0, calls: entries.length };
   for (const e of entries) {
@@ -103,10 +109,18 @@ function extractOutput(key: NodeKey, result: Record<string, unknown>) {
   if (key === "writer") return result.finalReport;
   if (key === "analyst") return result.synthesis;
   if (key === "factChecker")
-    return { verificationStatus: result.verificationStatus, factCheckReport: result.factCheckReport };
+    return {
+      verificationStatus: result.verificationStatus,
+      factCheckReport: result.factCheckReport,
+    };
   if (key === "researchAgent") {
     // Only the generated tool calls matter: the node never executes them.
-    const msgs = (result.messages ?? []) as Array<{ type?: string; _getType?: () => string; tool_calls?: unknown; content?: unknown }>;
+    const msgs = (result.messages ?? []) as Array<{
+      type?: string;
+      _getType?: () => string;
+      tool_calls?: unknown;
+      content?: unknown;
+    }>;
     const ai = [...msgs].reverse().find((m) => (m._getType?.() ?? m.type) === "ai");
     return { toolCalls: ai?.tool_calls ?? [], content: ai?.content ?? "" };
   }
@@ -116,12 +130,21 @@ function extractOutput(key: NodeKey, result: Record<string, unknown>) {
 /** Fixture `messages` → real LangChain messages, so tool-history scenarios replay. */
 function toMessages(spec: unknown): BaseMessage[] {
   return (Array.isArray(spec) ? spec : []).map((m, i) => {
-    const msg = m as { type?: string; content?: string; tool_calls?: Array<{ name: string; args?: Record<string, unknown>; id?: string }> };
-    if (msg.type === "tool") return new ToolMessage({ content: msg.content ?? "", tool_call_id: `call_${i}` });
+    const msg = m as {
+      type?: string;
+      content?: string;
+      tool_calls?: Array<{ name: string; args?: Record<string, unknown>; id?: string }>;
+    };
+    if (msg.type === "tool")
+      return new ToolMessage({ content: msg.content ?? "", tool_call_id: `call_${i}` });
     if (msg.type === "ai")
       return new AIMessage({
         content: msg.content ?? "",
-        tool_calls: (msg.tool_calls ?? []).map((tc, j) => ({ name: tc.name, args: tc.args ?? {}, id: tc.id ?? `call_${i}_${j}` })),
+        tool_calls: (msg.tool_calls ?? []).map((tc, j) => ({
+          name: tc.name,
+          args: tc.args ?? {},
+          id: tc.id ?? `call_${i}_${j}`,
+        })),
       });
     return new HumanMessage(msg.content ?? "");
   });
@@ -131,7 +154,8 @@ async function main() {
   // ── env BEFORE the singleton is built ──────────────────────────────────────
   process.env.LLM_MODEL = values.model;
   // Per-node overrides (.env) outrank LLM_MODEL; a cell must control every node.
-  for (const key of Object.keys(process.env)) if (/^LLM_(MODEL|REASONING_EFFORT)_/.test(key)) delete process.env[key];
+  for (const key of Object.keys(process.env))
+    if (/^LLM_(MODEL|REASONING_EFFORT)_/.test(key)) delete process.env[key];
   if (effort) process.env.LLM_REASONING_EFFORT = effort;
   else delete process.env.LLM_REASONING_EFFORT;
   process.env.EXPERIMENT_MODE = "1";
@@ -144,7 +168,10 @@ async function main() {
 
   const price = loadPrice(values.model!);
   const [modulePath, exportName] = NODES[node!];
-  const mod = (await import(modulePath)) as Record<string, (s: AgentState) => Promise<Record<string, unknown>>>;
+  const mod = (await import(modulePath)) as Record<
+    string,
+    (s: AgentState) => Promise<Record<string, unknown>>
+  >;
   const run = mod[exportName];
   if (typeof run !== "function") throw new Error(`${modulePath} has no ${exportName}`);
 
@@ -180,7 +207,8 @@ async function main() {
       }
       if (node === "factChecker") {
         const status = (output as { verificationStatus?: string }).verificationStatus;
-        if (status !== "verified" && status !== "failed") throw new Error(`factChecker returned status ${status}`);
+        if (status !== "verified" && status !== "failed")
+          throw new Error(`factChecker returned status ${status}`);
       }
     } catch (e) {
       ok = false;
@@ -193,7 +221,7 @@ async function main() {
 
     appendFileSync(
       outPath,
-      JSON.stringify({
+      `${JSON.stringify({
         runId,
         node,
         model: values.model,
@@ -208,9 +236,11 @@ async function main() {
         costPeakUSD: costOf(usage, price, price.peakMultiplier ?? 1),
         output,
         at: new Date().toISOString(),
-      }) + "\n"
+      })}\n`,
     );
-    console.error(`[${c.id}] ${ok ? "ok" : "FAIL"} ${wallMs}ms out=${usage.out} cost=$${costOf(usage, price).toFixed(6)}`);
+    console.error(
+      `[${c.id}] ${ok ? "ok" : "FAIL"} ${wallMs}ms out=${usage.out} cost=$${costOf(usage, price).toFixed(6)}`,
+    );
   }
 
   console.error(`${outPath} — ${cases.length} cases, ${failures} failed`);

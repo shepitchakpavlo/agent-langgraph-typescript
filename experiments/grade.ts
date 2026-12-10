@@ -1,4 +1,6 @@
 #!/usr/bin/env -S npx tsx
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 /**
  * Deterministic grader: no LLM judge, no network.
  *
@@ -11,8 +13,6 @@
  * quality  = fraction of fixture ground-truth facts the output covers.
  */
 import { parseArgs } from "node:util";
-import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
 import { ResearchSummarySchema } from "../src/schemas/researchSummary";
 
 const { values } = parseArgs({
@@ -110,7 +110,8 @@ const hasAny = (text: string, alternatives: string[] = []) => {
 };
 
 /** A fact matches when one accepted surface form appears and every `all` token does. */
-const factMatches = (text: string, f: Fact) => hasAny(text, f.any) && (f.all ?? []).every((a) => hasAny(text, [a]));
+const factMatches = (text: string, f: Fact) =>
+  hasAny(text, f.any) && (f.all ?? []).every((a) => hasAny(text, [a]));
 
 const flagMatches = (text: string, f: ConflictFlag) =>
   hasAny(text, f.any) || (f.regex ? new RegExp(f.regex, "i").test(text) : false);
@@ -145,7 +146,10 @@ function score(text: string, e: Expected) {
 }
 
 // ── graders ──────────────────────────────────────────────────────────────────
-function gradeWriter(output: unknown, c: FixtureCase): { valid: boolean; quality: number; checks: Record<string, unknown> } {
+function gradeWriter(
+  output: unknown,
+  c: FixtureCase,
+): { valid: boolean; quality: number; checks: Record<string, unknown> } {
   const e = c.expected;
   const text = asText(output);
   const n = numbers(text);
@@ -155,20 +159,36 @@ function gradeWriter(output: unknown, c: FixtureCase): { valid: boolean; quality
   const inBounds = wc >= (e.minWords ?? 0) && wc <= (e.maxWords ?? Infinity);
   const gapOk = !e.requireGap || hasAny(text, e.gapAny);
   const conflictOk = !e.requireConflict || hasAny(text, e.conflictAny);
-  const latencyFigure = e.forbidLatencyFigure ? /\b\d+(?:\.\d+)?\s*(?:ms|milliseconds?|msec)\b/i.test(text) : false;
+  const latencyFigure = e.forbidLatencyFigure
+    ? /\b\d+(?:\.\d+)?\s*(?:ms|milliseconds?|msec)\b/i.test(text)
+    : false;
   const s = score(text, e);
   const hits = new Set(forbiddenHits).size;
   return {
     // Length is reported, not gated: a correct 15-word answer is still a correct
     // answer. boundsRate in the sweep shows how often the bound held.
-    valid: text.trim().length > 0 && forbiddenHits.length === 0 && gapOk && conflictOk && !latencyFigure,
+    valid:
+      text.trim().length > 0 && forbiddenHits.length === 0 && gapOk && conflictOk && !latencyFigure,
     // Asserting a forbidden number is a quality defect too, not only a validity one.
     quality: Math.max(0, s.ratio - 0.15 * hits),
-    checks: { words: wc, inBounds, forbiddenHits, gapOk, conflictOk, latencyFigure, facts: `${s.passed}/${s.total}`, missed: s.missed, conflictFlag: s.conflictFlag },
+    checks: {
+      words: wc,
+      inBounds,
+      forbiddenHits,
+      gapOk,
+      conflictOk,
+      latencyFigure,
+      facts: `${s.passed}/${s.total}`,
+      missed: s.missed,
+      conflictFlag: s.conflictFlag,
+    },
   };
 }
 
-function gradeAnalyst(output: unknown, c: FixtureCase): { valid: boolean; quality: number; checks: Record<string, unknown> } {
+function gradeAnalyst(
+  output: unknown,
+  c: FixtureCase,
+): { valid: boolean; quality: number; checks: Record<string, unknown> } {
   const e = c.expected;
   const parsed = ResearchSummarySchema.safeParse(output);
   const text = asText(output);
@@ -178,7 +198,8 @@ function gradeAnalyst(output: unknown, c: FixtureCase): { valid: boolean; qualit
   const forbidden = (e.forbiddenNumbers ?? []).map(Number);
   const forbiddenHits = numbers(text).filter((x) => forbidden.includes(x));
   const insights = parsed.success ? parsed.data.mainInsights.length : 0;
-  const insightsOk = parsed.success && insights >= (e.minInsights ?? 1) && insights <= (e.maxInsights ?? Infinity);
+  const insightsOk =
+    parsed.success && insights >= (e.minInsights ?? 1) && insights <= (e.maxInsights ?? Infinity);
   // Not a hard gate by default: "peak hours double all three rates" legitimately
   // yields $0.30/$0.006/$1.20, and "Nov 28 vs Sep 14" yields 2.5 months. Fixtures
   // gate on declared forbiddenNumbers; inventions are reported for inspection.
@@ -189,7 +210,9 @@ function gradeAnalyst(output: unknown, c: FixtureCase): { valid: boolean; qualit
     valid: parsed.success && insightsOk && inventedOk && new Set(forbiddenHits).size === 0,
     quality: Math.max(0, s.ratio - 0.15 * hits),
     checks: {
-      schema: parsed.success ? "ok" : parsed.error.issues.map((i) => i.path.join(".") + ": " + i.message).join("; "),
+      schema: parsed.success
+        ? "ok"
+        : parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "),
       insights,
       invented,
       forbiddenHits: [...new Set(forbiddenHits)],
@@ -200,10 +223,14 @@ function gradeAnalyst(output: unknown, c: FixtureCase): { valid: boolean; qualit
   };
 }
 
-function gradeAssessor(output: unknown, c: FixtureCase): { valid: boolean; quality: number; checks: Record<string, unknown> } {
+function gradeAssessor(
+  output: unknown,
+  c: FixtureCase,
+): { valid: boolean; quality: number; checks: Record<string, unknown> } {
   const o = (output ?? {}) as { mode?: string; verificationStatus?: string };
   const statusOk =
-    (o.mode === "direct" && o.verificationStatus === "skipped") || (o.mode === "full" && o.verificationStatus === "pending");
+    (o.mode === "direct" && o.verificationStatus === "skipped") ||
+    (o.mode === "full" && o.verificationStatus === "pending");
   const expected = c.expected.mode;
   return {
     valid: (o.mode === "direct" || o.mode === "full") && statusOk,
@@ -217,16 +244,25 @@ function gradeAssessor(output: unknown, c: FixtureCase): { valid: boolean; quali
  * is a falsePass; a faithful report judged failed is a falseFlag. Quality is 1 only
  * when the verdict is right AND a flagged defect points at the drifted claim.
  */
-function gradeFactChecker(output: unknown, c: FixtureCase): { valid: boolean; quality: number; checks: Record<string, unknown> } {
+function gradeFactChecker(
+  output: unknown,
+  c: FixtureCase,
+): { valid: boolean; quality: number; checks: Record<string, unknown> } {
   const e = c.expected;
   const o = (output ?? {}) as {
     verificationStatus?: string;
-    factCheckReport?: { verified?: boolean; failedClaims?: Array<{ claim?: string; status?: string; correction?: string }> };
+    factCheckReport?: {
+      verified?: boolean;
+      failedClaims?: Array<{ claim?: string; status?: string; correction?: string }>;
+    };
   };
   const expected = e.expectedVerified === true;
   const verdict = o.verificationStatus === "verified";
   const claims = o.factCheckReport?.failedClaims ?? [];
-  const anchorOk = !e.defectAnchor || verdict || claims.some((fc) => hasAny(`${fc.claim ?? ""} ${fc.correction ?? ""}`, [e.defectAnchor!]));
+  const anchorOk =
+    !e.defectAnchor ||
+    verdict ||
+    claims.some((fc) => hasAny(`${fc.claim ?? ""} ${fc.correction ?? ""}`, [e.defectAnchor!]));
   const correct = verdict === expected;
   return {
     valid: o.verificationStatus === "verified" || o.verificationStatus === "failed",
@@ -247,7 +283,10 @@ function gradeFactChecker(output: unknown, c: FixtureCase): { valid: boolean; qu
  * researchAgent: the node only GENERATES tool calls, so grading is on the last
  * AIMessage. Weighted: right first tool 0.6, no forbidden tool 0.2, valid args 0.2.
  */
-function gradeResearchAgent(output: unknown, c: FixtureCase): { valid: boolean; quality: number; checks: Record<string, unknown> } {
+function gradeResearchAgent(
+  output: unknown,
+  c: FixtureCase,
+): { valid: boolean; quality: number; checks: Record<string, unknown> } {
   const e = c.expected;
   const o = (output ?? {}) as { toolCalls?: Array<{ name?: string; args?: unknown }> };
   const calls = Array.isArray(o.toolCalls) ? o.toolCalls : [];
@@ -258,12 +297,24 @@ function gradeResearchAgent(output: unknown, c: FixtureCase): { valid: boolean; 
   const forbiddenHits = names.filter((n) => (e.forbidTools ?? []).includes(n));
   const argsOk = calls.every((tc) => {
     const args = tc.args as Record<string, unknown> | undefined;
-    return !!args && typeof args === "object" && Object.values(args).some((v) => typeof v === "string" && v.trim().length > 0);
+    return (
+      !!args &&
+      typeof args === "object" &&
+      Object.values(args).some((v) => typeof v === "string" && v.trim().length > 0)
+    );
   });
   return {
     valid: Array.isArray(o.toolCalls) && argsOk,
     quality: (firstOk ? 0.6 : 0) + (forbiddenHits.length === 0 ? 0.2 : 0) + (argsOk ? 0.2 : 0),
-    checks: { first, expectedFirst: e.expectedFirstTool, noCall, firstOk, forbiddenHits, argsOk, calls: names },
+    checks: {
+      first,
+      expectedFirst: e.expectedFirstTool,
+      noCall,
+      firstOk,
+      forbiddenHits,
+      argsOk,
+      calls: names,
+    },
   };
 }
 
@@ -309,7 +360,13 @@ for (const file of files) {
     if (!line.trim()) continue;
     const rec = JSON.parse(line) as Record_;
     const c = fixtureCase(rec.fixture, rec.caseId);
-    const base = { runId: rec.runId, node: rec.node, model: rec.model, effort: rec.effort, caseId: rec.caseId };
+    const base = {
+      runId: rec.runId,
+      node: rec.node,
+      model: rec.model,
+      effort: rec.effort,
+      caseId: rec.caseId,
+    };
     const res: CaseResult = !rec.ok
       ? { ...base, valid: false, quality: 0, checks: { error: rec.error } }
       : { ...base, ...GRADE[rec.node as keyof typeof GRADE](rec.output, c) };
@@ -344,7 +401,9 @@ const cells = [...byCell.values()].map((list) => {
     effort: r.effort,
     n: list.length,
     validity: list.filter((g) => g.res.valid).length / (list.length || 1),
-    boundsRate: list.filter((g) => (g.res.checks as { inBounds?: boolean }).inBounds !== false).length / (list.length || 1),
+    boundsRate:
+      list.filter((g) => (g.res.checks as { inBounds?: boolean }).inBounds !== false).length /
+      (list.length || 1),
     quality: meanQ,
     /** Population variance of per-case quality: 0 means the cell is saturated. */
     qualityVariance: variance,
@@ -369,7 +428,7 @@ const md = [
   "|---|---|---|---|---|---|---|---|---|---|---|---|",
   ...cells.map(
     (c) =>
-      `| ${c.node} | ${c.model} | ${c.effort} | ${c.n} | ${pct(c.validity)} | ${pct(c.boundsRate)} | ${c.quality.toFixed(2)} | ${c.tokens.in} | ${c.tokens.out} | ${c.tokens.reasoning} | ${c.costUSD.toFixed(5)} | ${c.p50ms} |`
+      `| ${c.node} | ${c.model} | ${c.effort} | ${c.n} | ${pct(c.validity)} | ${pct(c.boundsRate)} | ${c.quality.toFixed(2)} | ${c.tokens.in} | ${c.tokens.out} | ${c.tokens.reasoning} | ${c.costUSD.toFixed(5)} | ${c.p50ms} |`,
   ),
 ].join("\n");
 
@@ -378,12 +437,15 @@ const footer = [
   "",
   "| node | model | effort | quality variance | falsePass | falseFlag |",
   "|---|---|---|---|---|---|",
-  ...cells.map((c) => `| ${c.node} | ${c.model} | ${c.effort} | ${c.qualityVariance.toFixed(3)} | ${c.falsePass} | ${c.falseFlag} |`),
+  ...cells.map(
+    (c) =>
+      `| ${c.node} | ${c.model} | ${c.effort} | ${c.qualityVariance.toFixed(3)} | ${c.falsePass} | ${c.falseFlag} |`,
+  ),
 ].join("\n");
 
 const sweep = { generatedAt: new Date().toISOString(), cells, cases: graded.map((g) => g.res) };
 mkdirSync(dirname(resolve(values.out!)), { recursive: true });
-writeFileSync(resolve(values.out!), JSON.stringify(sweep, null, 2) + "\n");
-writeFileSync(resolve(values.md!), md + "\n" + footer + "\n");
+writeFileSync(resolve(values.out!), `${JSON.stringify(sweep, null, 2)}\n`);
+writeFileSync(resolve(values.md!), `${md}\n${footer}\n`);
 console.log(md);
 console.error(`\n${graded.length} case results → ${resolve(values.out!)}`);

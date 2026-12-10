@@ -1,5 +1,5 @@
-import React from "react";
-import { Text, Newline } from "ink";
+import { Newline } from "ink";
+import type React from "react";
 
 interface LayoutProps {
   header?: React.ReactNode;

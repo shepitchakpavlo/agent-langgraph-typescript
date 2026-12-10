@@ -1,27 +1,25 @@
 /**
  * RAGAS Adapter for TypeScript
- * 
+ *
  * This adapter provides a TypeScript interface to RAGAS evaluation by calling
  * the Python evaluation script and parsing the results.
  */
 
-import { spawn } from 'child_process';
-import { writeFile, readFile, mkdir, unlink } from 'fs/promises';
-import { existsSync } from 'fs';
-import path from 'path';
-import { RAGAS_CONFIG, getEvaluationConfig, getEmbeddingsConfig } from '../config';
+import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { getEmbeddingsConfig, getEvaluationConfig, RAGAS_CONFIG } from "../config";
 
 /** Runs a Python script with argv (no shell interpolation). */
 function runPython(pythonPath: string, args: string[]): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn(pythonPath, args, { stdio: 'inherit' });
-    child.on('error', (error) =>
-      reject(new Error(`Failed to spawn Python process: ${error.message}`))
+    const child = spawn(pythonPath, args, { stdio: "inherit" });
+    child.on("error", (error) =>
+      reject(new Error(`Failed to spawn Python process: ${error.message}`)),
     );
-    child.on('close', (code) =>
-      code === 0
-        ? resolve()
-        : reject(new Error(`Python script failed with code ${code}`))
+    child.on("close", (code) =>
+      code === 0 ? resolve() : reject(new Error(`Python script failed with code ${code}`)),
     );
   });
 }
@@ -29,7 +27,11 @@ function runPython(pythonPath: string, args: string[]): Promise<void> {
 /**
  * Supported RAGAS evaluation metrics
  */
-export type RagasMetric = 'faithfulness' | 'answer_relevancy' | 'context_precision' | 'context_recall';
+export type RagasMetric =
+  | "faithfulness"
+  | "answer_relevancy"
+  | "context_precision"
+  | "context_recall";
 
 /**
  * Sample data for RAGAS evaluation
@@ -38,15 +40,15 @@ export interface RagasSample {
   /** The user's question or input */
   question?: string;
   user_input?: string;
-  
+
   /** Retrieved context chunks */
   context?: string[];
   retrieved_contexts?: string[];
-  
+
   /** Generated answer/response */
   answer?: string;
   response?: string;
-  
+
   /** Reference answer (optional) */
   reference?: string;
   ground_truth?: string;
@@ -84,10 +86,10 @@ export interface RagasEvaluationResults {
 export interface RagasConfig {
   /** API key for LLM provider (defaults to LLM_API_KEY) */
   api_key?: string;
-  
+
   /** Model to use for evaluation (default from config.ts) */
   model?: string;
-  
+
   /** Base URL for LLM provider (defaults to LLM_BASE_URL) */
   baseURL?: string;
 
@@ -95,16 +97,16 @@ export interface RagasConfig {
   embeddings_api_key?: string;
   embeddings_base_url?: string;
   embeddings_model?: string;
-  
+
   /** Metrics to evaluate */
   metrics?: RagasMetric[];
-  
+
   /** Timeout in seconds (default: 60) */
   timeout?: number;
-  
+
   /** Path to Python interpreter (default: 'python3') */
   pythonPath?: string;
-  
+
   /** Path to RAGAS evaluation script */
   scriptPath?: string;
 }
@@ -113,14 +115,14 @@ export interface RagasConfig {
  * Class for evaluating RAG outputs using RAGAS
  */
 export class RagasAdapter {
-  private config: Omit<Required<RagasConfig>, 'scriptPath'> & { pythonPath: string };
+  private config: Omit<Required<RagasConfig>, "scriptPath"> & { pythonPath: string };
   private scriptPath: string;
 
   constructor(config: RagasConfig = {}) {
-// Detect venv Python path
-    const projectRoot = path.resolve(__dirname, '../..');
-    const venvPython = path.join(projectRoot, '.venv/bin/python3');
-    const defaultPython = existsSync(venvPython) ? venvPython : 'python3';
+    // Detect venv Python path
+    const projectRoot = path.resolve(__dirname, "../..");
+    const venvPython = path.join(projectRoot, ".venv/bin/python3");
+    const defaultPython = existsSync(venvPython) ? venvPython : "python3";
 
     // Set default configuration from central config
     const evaluation = getEvaluationConfig();
@@ -139,13 +141,13 @@ export class RagasAdapter {
 
     // Calculate script path (relative to this file)
     const thisDir = path.dirname(path.resolve(__filename));
-    this.scriptPath = config.scriptPath || path.join(thisDir, '../../ragas/evaluate.py');
+    this.scriptPath = config.scriptPath || path.join(thisDir, "../../ragas/evaluate.py");
 
     // Verify script exists
     if (!existsSync(this.scriptPath)) {
       throw new Error(
         `RAGAS evaluation script not found at: ${this.scriptPath}\n` +
-        `Please ensure the script exists or provide custom scriptPath.`
+          `Please ensure the script exists or provide custom scriptPath.`,
       );
     }
   }
@@ -172,16 +174,21 @@ export class RagasAdapter {
       this.validateResults(results);
       return results as RagasEvaluationResults;
     } catch (error) {
-      throw new Error(`Failed to parse RAGAS results: ${error instanceof Error ? error.message : String(error)}`);
+      throw new Error(
+        `Failed to parse RAGAS results: ${error instanceof Error ? error.message : String(error)}`,
+      );
     }
   }
 
   /**
    * Evaluate using a temporary JSON file
    */
-  async evaluateWithFile(samples: RagasSample[], outputPath?: string): Promise<RagasEvaluationResults> {
+  async evaluateWithFile(
+    samples: RagasSample[],
+    outputPath?: string,
+  ): Promise<RagasEvaluationResults> {
     // Create temp file for input
-    const tempDir = path.join(process.cwd(), '.tmp');
+    const tempDir = path.join(process.cwd(), ".tmp");
     await mkdir(tempDir, { recursive: true });
 
     const inputFile = path.join(tempDir, `ragas_input_${Date.now()}.json`);
@@ -194,12 +201,14 @@ export class RagasAdapter {
       // Execute Python script with file paths (argv, no shell)
       await runPython(this.config.pythonPath, [
         this.scriptPath,
-        '--input-file', inputFile,
-        '--output-file', outputFile,
+        "--input-file",
+        inputFile,
+        "--output-file",
+        outputFile,
       ]);
 
       // Read and parse results
-      const resultStr = await readFile(outputFile, 'utf-8');
+      const resultStr = await readFile(outputFile, "utf-8");
       const results = JSON.parse(resultStr);
       this.validateResults(results);
 
@@ -233,18 +242,18 @@ export class RagasAdapter {
       const args = [this.scriptPath];
       const child = spawn(this.config.pythonPath, args);
 
-      let stdout = '';
-      let stderr = '';
+      let stdout = "";
+      let stderr = "";
 
-      child.stdout.on('data', (data) => {
+      child.stdout.on("data", (data) => {
         stdout += data.toString();
       });
 
-      child.stderr.on('data', (data) => {
+      child.stderr.on("data", (data) => {
         stderr += data.toString();
       });
 
-      child.on('close', (code) => {
+      child.on("close", (code) => {
         if (code !== 0) {
           reject(new Error(`Python script failed with code ${code}\nStderr: ${stderr}`));
         } else {
@@ -252,7 +261,7 @@ export class RagasAdapter {
         }
       });
 
-      child.on('error', (error) => {
+      child.on("error", (error) => {
         reject(new Error(`Failed to spawn Python process: ${error.message}`));
       });
 
@@ -266,16 +275,16 @@ export class RagasAdapter {
    * Validate the structure of evaluation results
    */
   private validateResults(results: any): void {
-    if (!results || typeof results !== 'object') {
-      throw new Error('Invalid results: not an object');
+    if (!results || typeof results !== "object") {
+      throw new Error("Invalid results: not an object");
     }
 
-    if (!results.metrics || typeof results.metrics !== 'object') {
-      throw new Error('Invalid results: missing metrics');
+    if (!results.metrics || typeof results.metrics !== "object") {
+      throw new Error("Invalid results: missing metrics");
     }
 
     if (!results.per_sample || !Array.isArray(results.per_sample)) {
-      throw new Error('Invalid results: missing per_sample array');
+      throw new Error("Invalid results: missing per_sample array");
     }
   }
 
@@ -283,27 +292,27 @@ export class RagasAdapter {
    * Format evaluation results as a readable string
    */
   formatResults(results: RagasEvaluationResults): string {
-    let output = 'RAGAS Evaluation Results\n';
-    output += '='.repeat(50) + '\n\n';
+    let output = "RAGAS Evaluation Results\n";
+    output += `${"=".repeat(50)}\n\n`;
 
-    output += 'Overall Metrics:\n';
-    output += '-'.repeat(40) + '\n';
+    output += "Overall Metrics:\n";
+    output += `${"-".repeat(40)}\n`;
     for (const [metric, scores] of Object.entries(results.metrics)) {
       output += `${metric}:\n`;
-      output += `  Mean: ${scores.mean !== null ? scores.mean.toFixed(4) : 'N/A'}\n`;
-      output += `  Std:  ${scores.std !== null ? scores.std.toFixed(4) : 'N/A'}\n`;
-      output += `  Min:  ${scores.min !== null ? scores.min.toFixed(4) : 'N/A'}\n`;
-      output += `  Max:  ${scores.max !== null ? scores.max.toFixed(4) : 'N/A'}\n\n`;
+      output += `  Mean: ${scores.mean !== null ? scores.mean.toFixed(4) : "N/A"}\n`;
+      output += `  Std:  ${scores.std !== null ? scores.std.toFixed(4) : "N/A"}\n`;
+      output += `  Min:  ${scores.min !== null ? scores.min.toFixed(4) : "N/A"}\n`;
+      output += `  Max:  ${scores.max !== null ? scores.max.toFixed(4) : "N/A"}\n\n`;
     }
 
-    output += '\nPer-Sample Results:\n';
-    output += '-'.repeat(40) + '\n';
+    output += "\nPer-Sample Results:\n";
+    output += `${"-".repeat(40)}\n`;
     for (const sampleResult of results.per_sample) {
       output += `Sample ${sampleResult.index}:\n`;
       for (const [metric, score] of Object.entries(sampleResult.scores)) {
-        output += `  ${metric}: ${score !== null ? score.toFixed(4) : 'N/A'}\n`;
+        output += `  ${metric}: ${score !== null ? score.toFixed(4) : "N/A"}\n`;
       }
-      output += '\n';
+      output += "\n";
     }
 
     return output;
@@ -315,7 +324,7 @@ export class RagasAdapter {
  */
 export async function evaluateRAG(
   samples: RagasSample[],
-  config?: RagasConfig
+  config?: RagasConfig,
 ): Promise<RagasEvaluationResults> {
   const adapter = new RagasAdapter(config);
   return adapter.evaluate(samples);
@@ -326,7 +335,7 @@ export async function evaluateRAG(
  */
 export async function evaluateRAGSample(
   sample: RagasSample,
-  config?: RagasConfig
+  config?: RagasConfig,
 ): Promise<RagasEvaluationResults> {
   const adapter = new RagasAdapter(config);
   return adapter.evaluate([sample]);

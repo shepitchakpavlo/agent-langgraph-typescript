@@ -5,9 +5,7 @@
   "graphs": {
     "agent": "./src/graph.ts:app"
   },
-  "dependencies": [
-    "."
-  ],
+  "dependencies": ["."],
   "examples": {
     "agent": {
       "Research LangGraph": {

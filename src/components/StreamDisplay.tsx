@@ -1,6 +1,5 @@
-import React from "react";
 import { Box, Newline, Text } from "ink";
-import EventRenderer, { StreamEvent } from "./EventRenderer.js";
+import EventRenderer, { type StreamEvent } from "./EventRenderer.js";
 
 /**
  * StreamDisplay - Scrollable event stream with auto-scroll.
@@ -30,9 +29,7 @@ export default function StreamDisplay({
   // Auto-scroll: slice to show only the latest `maxVisible` events.
   // This ensures the most recent activity is always visible.
   const hiddenCount = Math.max(0, events.length - maxVisible);
-  const visibleEvents = hiddenCount > 0
-    ? events.slice(-maxVisible)
-    : events;
+  const visibleEvents = hiddenCount > 0 ? events.slice(-maxVisible) : events;
 
   return (
     <Box
@@ -46,11 +43,7 @@ export default function StreamDisplay({
         <Text bold dimColor>
           Stream Events
         </Text>
-        {events.length > 0 && (
-          <Text dimColor>
-            {events.length} total
-          </Text>
-        )}
+        {events.length > 0 && <Text dimColor>{events.length} total</Text>}
       </Box>
       <Newline />
 

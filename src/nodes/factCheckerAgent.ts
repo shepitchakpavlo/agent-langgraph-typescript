@@ -1,9 +1,9 @@
 import { AIMessage, HumanMessage, SystemMessage } from "@langchain/core/messages";
-import { AgentState } from "../state";
-import { getLlm } from "../llm";
-import { FactCheckReportSchema } from "../schemas/factCheckReport";
 import { invokeStructured } from "../lib/structuredOutput";
 import { truncate } from "../lib/truncate";
+import { getLlm } from "../llm";
+import { FactCheckReportSchema } from "../schemas/factCheckReport";
+import type { AgentState } from "../state";
 
 /**
  * Fact-Checker Agent: Verifies the final report against research data.
@@ -17,7 +17,11 @@ export async function factCheckerAgent(state: AgentState): Promise<Partial<Agent
     };
   }
 
-  const researchContext = truncate(state.researchData.join("\n\n---\n\n"), 20000, "fact-check research");
+  const researchContext = truncate(
+    state.researchData.join("\n\n---\n\n"),
+    20000,
+    "fact-check research",
+  );
   const reportToVerify = truncate(state.finalReport, 8000, "fact-check report");
 
   const report = await invokeStructured(
@@ -25,19 +29,18 @@ export async function factCheckerAgent(state: AgentState): Promise<Partial<Agent
     [
       new SystemMessage(
         "You are a fact-checker. Verify the FINAL REPORT against the RESEARCH DATA.\n\n" +
-        "Rules:\n" +
-        "- If a claim matches the research data → it's verified (DON'T include it)\n" +
-        "- If a claim CONTRADICTS the research data → status='failed', provide correction\n" +
-        "- If a claim has NO supporting data → status='unverifiable', describe what's missing\n\n" +
-        "ONLY include claims that failed or are unverifiable. If all claims are verified, return verified=true with empty failedClaims array."
+          "Rules:\n" +
+          "- If a claim matches the research data → it's verified (DON'T include it)\n" +
+          "- If a claim CONTRADICTS the research data → status='failed', provide correction\n" +
+          "- If a claim has NO supporting data → status='unverifiable', describe what's missing\n\n" +
+          "ONLY include claims that failed or are unverifiable. If all claims are verified, return verified=true with empty failedClaims array.",
       ),
       new HumanMessage(
-        `RESEARCH DATA:\n${researchContext}\n\n` +
-        `FINAL REPORT:\n${reportToVerify}`
+        `RESEARCH DATA:\n${researchContext}\n\n` + `FINAL REPORT:\n${reportToVerify}`,
       ),
     ],
     FactCheckReportSchema,
-    { name: "factCheckReport", label: "factCheckerAgent" }
+    { name: "factCheckReport", label: "factCheckerAgent" },
   );
   // Success case - all claims verified
   if (report.verified || report.failedClaims.length === 0) {
@@ -49,13 +52,13 @@ export async function factCheckerAgent(state: AgentState): Promise<Partial<Agent
   }
 
   // Separate by failure type
-  const failedClaims = report.failedClaims.filter(c => c.status === "failed");
-  const unverifiableClaims = report.failedClaims.filter(c => c.status === "unverifiable");
+  const failedClaims = report.failedClaims.filter((c) => c.status === "failed");
+  const unverifiableClaims = report.failedClaims.filter((c) => c.status === "unverifiable");
 
   // Type 1: Writer misused existing data
   if (failedClaims.length > 0) {
     const failedList = failedClaims
-      .map(c => `- **Claim**: "${c.claim}"\n  **Correction**: ${c.correction}`)
+      .map((c) => `- **Claim**: "${c.claim}"\n  **Correction**: ${c.correction}`)
       .join("\n\n");
 
     return {
@@ -63,7 +66,7 @@ export async function factCheckerAgent(state: AgentState): Promise<Partial<Agent
       factCheckReport: report,
       messages: [
         new HumanMessage(
-          `FACT-CHECK FAILED: ${failedClaims.length} claims contradict the research data.\n\n${failedList}`
+          `FACT-CHECK FAILED: ${failedClaims.length} claims contradict the research data.\n\n${failedList}`,
         ),
       ],
     };
@@ -71,7 +74,7 @@ export async function factCheckerAgent(state: AgentState): Promise<Partial<Agent
 
   // Type 2: Research gaps - data is missing
   const unverifiableList = unverifiableClaims
-    .map(c => `- "${c.claim}" (missing: ${c.correction})`)
+    .map((c) => `- "${c.claim}" (missing: ${c.correction})`)
     .join("\n");
 
   return {
@@ -79,7 +82,7 @@ export async function factCheckerAgent(state: AgentState): Promise<Partial<Agent
     factCheckReport: report,
     messages: [
       new HumanMessage(
-        `FACT-CHECK FAILED: ${unverifiableClaims.length} claims cannot be verified - no data found.\n\n${unverifiableList}`
+        `FACT-CHECK FAILED: ${unverifiableClaims.length} claims cannot be verified - no data found.\n\n${unverifiableList}`,
       ),
     ],
   };

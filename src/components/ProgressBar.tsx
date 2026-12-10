@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from "react";
-import { Text, Box } from "ink";
+import { Box, Text } from "ink";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * ProgressBar - Visual activity indicator with elapsed time tracking.
@@ -87,11 +87,7 @@ export default function ProgressBar({
       <Text>
         <Text color={active ? color : "gray"}>{bar}</Text>
       </Text>
-      {startTime && (
-        <Text dimColor>
-          {formatElapsed(elapsed)}
-        </Text>
-      )}
+      {startTime && <Text dimColor>{formatElapsed(elapsed)}</Text>}
     </Box>
   );
 }

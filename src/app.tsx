@@ -1,8 +1,8 @@
-import React, { useEffect, useRef } from "react";
-import { Text, Box, useApp } from "ink";
+import { Box, Text, useApp } from "ink";
+import { useEffect, useRef } from "react";
 import Layout from "./components/Layout.js";
-import StreamDisplay from "./components/StreamDisplay.js";
 import StatusIndicator from "./components/StatusIndicator.js";
+import StreamDisplay from "./components/StreamDisplay.js";
 import { useLangGraphStream } from "./hooks/useLangGraphStream.js";
 
 interface AppProps {

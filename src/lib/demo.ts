@@ -17,7 +17,13 @@ export const isDemo = (): boolean => process.env.DEMO_MODE === "1";
 const TOOL_SCRIPT = [
   { name: "query_memory", args: { query: "ToolNode tool calling loop" } },
   { name: "web_search", args: { query: "LangGraph ToolNode tool calling loop" } },
-  { name: "save_to_memory", args: { content: "ToolNode standardises tool execution; a hand-written loop keeps control of ordering, timeouts and idempotency." } },
+  {
+    name: "save_to_memory",
+    args: {
+      content:
+        "ToolNode standardises tool execution; a hand-written loop keeps control of ordering, timeouts and idempotency.",
+    },
+  },
 ] as const;
 
 const STRUCTURED: Partial<Record<LlmNode, unknown>> = {

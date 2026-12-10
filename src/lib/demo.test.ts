@@ -4,15 +4,16 @@
  * structured payloads must satisfy the real zod schemas, and the canned tools
  * must carry the production tool names (ToolNode looks them up by name).
  */
+
+import type { AIMessage } from "@langchain/core/messages";
 import { describe, expect, it } from "vitest";
-import { AIMessage } from "@langchain/core/messages";
-import { ResearchSummarySchema } from "../schemas/researchSummary";
 import { FactCheckReportSchema } from "../schemas/factCheckReport";
-import { demoLlm, demoTools, isDemo } from "./demo";
-import { webSearch } from "../tools/webSearch";
+import { ResearchSummarySchema } from "../schemas/researchSummary";
 import { queryMemoryTool } from "../tools/queryMemory";
-import { saveMemoryTool } from "../tools/saveMemory";
 import { evaluateRAGTool } from "../tools/ragasEvaluation";
+import { saveMemoryTool } from "../tools/saveMemory";
+import { webSearch } from "../tools/webSearch";
+import { demoLlm, demoTools, isDemo } from "./demo";
 
 type FakeClient = {
   bindTools: () => FakeClient;

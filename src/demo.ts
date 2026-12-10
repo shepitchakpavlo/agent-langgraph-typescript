@@ -11,8 +11,7 @@
 import { NODES } from "./state";
 
 const QUESTION =
-  process.argv[2] ??
-  "Compare LangGraph's ToolNode with a hand-written tool-calling loop.";
+  process.argv[2] ?? "Compare LangGraph's ToolNode with a hand-written tool-calling loop.";
 
 async function main(): Promise<void> {
   // Before the graph import below: config/llm/memory resolve env at load time.

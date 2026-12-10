@@ -1,8 +1,8 @@
 import { AIMessage, HumanMessage, SystemMessage } from "@langchain/core/messages";
-import { AgentState } from "../state";
+import { invokeStructured } from "../lib/structuredOutput";
 import { getLlm } from "../llm";
 import { ResearchSummarySchema } from "../schemas/researchSummary";
-import { invokeStructured } from "../lib/structuredOutput";
+import type { AgentState } from "../state";
 
 // Summarization Agent: Synthesizes all research results into a structured summary
 export async function analystAgent(state: AgentState): Promise<Partial<AgentState>> {
@@ -20,11 +20,15 @@ export async function analystAgent(state: AgentState): Promise<Partial<AgentStat
       new HumanMessage(`Synthesize the following research data:\n\n${researchContext}`),
     ],
     ResearchSummarySchema,
-    { name: "researchSummary", label: "analystAgent" }
+    { name: "researchSummary", label: "analystAgent" },
   );
 
   return {
     synthesis: response,
-    messages: [new AIMessage("Analysis complete. I have synthesized the research data into a structured summary.")],
+    messages: [
+      new AIMessage(
+        "Analysis complete. I have synthesized the research data into a structured summary.",
+      ),
+    ],
   };
 }

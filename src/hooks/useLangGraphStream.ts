@@ -1,6 +1,6 @@
-import { useState, useCallback } from "react";
 import { Client } from "@langchain/langgraph-sdk";
-import { StreamEvent } from "../components/EventRenderer";
+import { useCallback, useState } from "react";
+import type { StreamEvent } from "../components/EventRenderer";
 
 interface UseLangGraphStreamProps {
   apiUrl?: string;
@@ -25,7 +25,9 @@ export function useLangGraphStream({
   input = {},
 }: UseLangGraphStreamProps = {}): UseLangGraphStreamReturn {
   const [events, setEvents] = useState<StreamEvent[]>([]);
-  const [status, setStatus] = useState<"idle" | "loading" | "active" | "completed" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "loading" | "active" | "completed" | "error">(
+    "idle",
+  );
   const [error, setError] = useState<string | undefined>();
   const [startTime, setStartTime] = useState<Date | undefined>();
 
@@ -39,14 +41,12 @@ export function useLangGraphStream({
       // Create client and thread with 5 second timeout
       const client = new Client({ apiUrl });
 
-      const threadPromise = threadId
-        ? client.threads.get(threadId)
-        : client.threads.create();
+      const threadPromise = threadId ? client.threads.get(threadId) : client.threads.create();
 
       const thread = await Promise.race([
         threadPromise,
         new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error("Connection timeout")), 5000)
+          setTimeout(() => reject(new Error("Connection timeout")), 5000),
         ),
       ]);
 
@@ -110,8 +110,7 @@ export function useLangGraphStream({
                 content?: string | unknown[];
               };
               if (lastMsg?.content && lastMsg.type === "ai") {
-                const content =
-                  typeof lastMsg.content === "string" ? lastMsg.content : "";
+                const content = typeof lastMsg.content === "string" ? lastMsg.content : "";
                 if (content) {
                   setEvents((prev) => [
                     ...prev,

@@ -1,14 +1,14 @@
 import "dotenv/config";
-import { ChatOpenAI } from "@langchain/openai";
 import { InMemoryCache } from "@langchain/core/caches";
 import { BaseCallbackHandler } from "@langchain/core/callbacks/base";
 import type { LLMResult } from "@langchain/core/outputs";
+import { ChatOpenAI } from "@langchain/openai";
 import {
-  MODEL_CONFIG,
   getLlmConfig,
+  type LlmNode,
+  MODEL_CONFIG,
   resolveNodeLlm,
   resolveTemperature,
-  type LlmNode,
   type Temperature,
 } from "./config";
 import { demoLlm, isDemo } from "./lib/demo";
@@ -67,8 +67,9 @@ export const usageRecorder: BaseCallbackHandler = new (class extends BaseCallbac
       | undefined;
     const started = this.starts.get(runId);
     this.starts.delete(runId);
-    const store = ((globalThis as { __expUsage?: unknown[] }).__expUsage ??= []);
-    store.push({
+    const g = globalThis as { __expUsage?: unknown[] };
+    g.__expUsage ??= [];
+    g.__expUsage.push({
       node: started?.node ?? null,
       ms: started ? Date.now() - started.at : null,
       usage: gen?.message?.usage_metadata ?? null,
@@ -77,11 +78,7 @@ export const usageRecorder: BaseCallbackHandler = new (class extends BaseCallbac
   }
 })();
 
-function buildLlm(
-  model: string,
-  effort: string | undefined,
-  temperature: Temperature
-): ChatOpenAI {
+function buildLlm(model: string, effort: string | undefined, temperature: Temperature): ChatOpenAI {
   // Opt in only when the gateway really implements /v1/responses.
   const useResponsesApi = process.env.LLM_USE_RESPONSES_API === "1";
   const client = new ChatOpenAI({

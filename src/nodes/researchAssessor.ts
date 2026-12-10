@@ -1,9 +1,9 @@
 import { HumanMessage, SystemMessage } from "@langchain/core/messages";
 import { z } from "zod";
-import { AgentState } from "../state";
-import { getLlm } from "../llm";
 import { invokeStructured } from "../lib/structuredOutput";
 import { truncate } from "../lib/truncate";
+import { getLlm } from "../llm";
+import type { AgentState } from "../state";
 
 /**
  * Research Assessor: the only genuinely ambiguous routing decision, kept in one
@@ -20,7 +20,7 @@ const AssessmentSchema = z.object({
   mode: z
     .enum(["direct", "full"])
     .describe(
-      "direct = a single definition or one self-contained fact, answerable in 1-2 sentences; full = comparisons, checklists, trade-off lists, multi-part questions, or anything whose claims deserve verification"
+      "direct = a single definition or one self-contained fact, answerable in 1-2 sentences; full = comparisons, checklists, trade-off lists, multi-part questions, or anything whose claims deserve verification",
     ),
   reasoning: z.string().describe("One sentence: why this mode."),
 });
@@ -38,12 +38,12 @@ export async function researchAssessor(state: AgentState): Promise<Partial<Agent
           "that fits in 1-2 sentences.\n" +
           "Choose 'full' when the question asks for a comparison, a checklist, a trade-off list, " +
           "several sub-questions, or when the answer will make claims worth fact-checking — even " +
-          "if the research looks sufficient, because sufficiency is not the same as needing no check."
+          "if the research looks sufficient, because sufficiency is not the same as needing no check.",
       ),
       new HumanMessage(`QUESTION:\n${state.userInput}\n\nRESEARCH:\n${research}`),
     ],
     AssessmentSchema,
-    { name: "assessment", label: "researchAssessor" }
+    { name: "assessment", label: "researchAssessor" },
   );
 
   console.log(`[ASSESSOR] mode=${assessment.mode}: ${assessment.reasoning}`);

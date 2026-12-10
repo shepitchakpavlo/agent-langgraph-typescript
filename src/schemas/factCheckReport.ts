@@ -3,12 +3,12 @@ import { z } from "zod";
 // Only includes claims that FAILED or are UNVERIFIABLE (not verified claims)
 const FailedClaimSchema = z.object({
   claim: z.string().describe("The claim that failed verification."),
-  status: z.enum(["failed", "unverifiable"]).describe(
-    "failed = contradicts research data, unverifiable = no data found to verify"
-  ),
-  correction: z.string().describe(
-    "For 'failed': the correct information. For 'unverifiable': what data is missing."
-  ),
+  status: z
+    .enum(["failed", "unverifiable"])
+    .describe("failed = contradicts research data, unverifiable = no data found to verify"),
+  correction: z
+    .string()
+    .describe("For 'failed': the correct information. For 'unverifiable': what data is missing."),
 });
 
 export const FactCheckReportSchema = z.object({

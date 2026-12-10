@@ -1,6 +1,6 @@
 import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
 import type { BaseMessage } from "@langchain/core/messages";
-import { z } from "zod";
+import type { z } from "zod";
 import { retry } from "./retry";
 
 /**
@@ -11,7 +11,7 @@ export async function invokeStructured<T>(
   llm: BaseChatModel,
   messages: BaseMessage[],
   schema: z.ZodType<T>,
-  options: { name?: string; label?: string; maxAttempts?: number } = {}
+  options: { name?: string; label?: string; maxAttempts?: number } = {},
 ): Promise<T> {
   const { name = "structuredOutput", label = "structuredOutput", maxAttempts = 2 } = options;
 
@@ -39,9 +39,9 @@ export async function invokeStructured<T>(
       onRetry: (attempt, error, delay) => {
         console.log(
           `[${label}] ${name} validation retry ${attempt}/${maxAttempts} after ${Math.round(delay)}ms due to:`,
-          error.message || error
+          error.message || error,
         );
       },
-    }
+    },
   );
 }

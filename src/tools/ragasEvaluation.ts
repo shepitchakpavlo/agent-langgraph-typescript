@@ -1,28 +1,33 @@
 /**
  * RagasEvaluation Tool
- * 
+ *
  * A LangChain tool for evaluating RAG outputs using the RAGAS framework.
  * This tool can be used in LangGraph workflows to assess the quality of responses.
  */
 
-import { tool } from '@langchain/core/tools';
-import { z } from 'zod';
-import { RagasAdapter, RagasConfig, RagasSample } from '../ragas/adapter';
-import { RAGAS_CONFIG } from '../config';
+import { tool } from "@langchain/core/tools";
+import { z } from "zod";
+import { RAGAS_CONFIG } from "../config";
+import { RagasAdapter, type RagasConfig, type RagasSample } from "../ragas/adapter";
 
 /**
  * Schema for the ragas_evaluation tool
  */
-const ragasMetricSchema = z.enum(['faithfulness', 'answer_relevancy', 'context_precision', 'context_recall']);
+const ragasMetricSchema = z.enum([
+  "faithfulness",
+  "answer_relevancy",
+  "context_precision",
+  "context_recall",
+]);
 
 const ragasEvaluationSchema = z.object({
-  question: z.string().describe('The question to evaluate'),
-  context: z.array(z.string()).describe('The context passages retrieved'),
-  answer: z.string().describe('The generated answer to evaluate'),
-  metrics: z.array(ragasMetricSchema).optional().describe('Metrics to evaluate'),
-  apiKey: z.string().optional().describe('API key for the LLM'),
-  model: z.string().optional().describe('Model to use for evaluation'),
-  reference: z.string().optional().describe('Reference answer for comparison'),
+  question: z.string().describe("The question to evaluate"),
+  context: z.array(z.string()).describe("The context passages retrieved"),
+  answer: z.string().describe("The generated answer to evaluate"),
+  metrics: z.array(ragasMetricSchema).optional().describe("Metrics to evaluate"),
+  apiKey: z.string().optional().describe("API key for the LLM"),
+  model: z.string().optional().describe("Model to use for evaluation"),
+  reference: z.string().optional().describe("Reference answer for comparison"),
 });
 
 export type RagasEvaluationInput = z.infer<typeof ragasEvaluationSchema>;
@@ -35,7 +40,7 @@ export const evaluateRAGTool = tool(
     try {
       // Configure RAGAS (uses defaults from config.ts)
       const config: RagasConfig = {
-        api_key: input.apiKey,  // defaults to LLM_API_KEY
+        api_key: input.apiKey, // defaults to LLM_API_KEY
         model: input.model || RAGAS_CONFIG.model,
         metrics: input.metrics || [...RAGAS_CONFIG.defaultMetrics],
       };
@@ -54,17 +59,17 @@ export const evaluateRAGTool = tool(
 
       // Format results
       let output = `RAGAS Evaluation Results:\n`;
-      output += '========================\n\n';
-      
+      output += "========================\n\n";
+
       output += `Overall Metrics:\n`;
       for (const [metric, scores] of Object.entries(results.metrics)) {
-        output += `  ${metric}: ${scores.mean !== null ? scores.mean.toFixed(4) : 'N/A'}\n`;
+        output += `  ${metric}: ${scores.mean !== null ? scores.mean.toFixed(4) : "N/A"}\n`;
       }
-      
+
       output += `\nPer-Sample Scores:\n`;
       if (results.per_sample.length > 0) {
         for (const [metric, score] of Object.entries(results.per_sample[0].scores)) {
-          output += `  ${metric}: ${score !== null ? score.toFixed(4) : 'N/A'}\n`;
+          output += `  ${metric}: ${score !== null ? score.toFixed(4) : "N/A"}\n`;
         }
       }
 
@@ -74,7 +79,7 @@ export const evaluateRAGTool = tool(
       output += `  Answer Relevancy: How relevant the answer is to the question (0-1 scale)\n`;
       output += `  Context Precision: How precise the retrieval was (0-1 scale)\n`;
       output += `  Context Recall: How complete the retrieval was (0-1 scale)\n`;
-      
+
       output += `\nGeneral Guidelines:\n`;
       output += `  Scores > 0.9: Excellent\n`;
       output += `  Scores 0.7-0.9: Good\n`;
@@ -87,10 +92,11 @@ export const evaluateRAGTool = tool(
     }
   },
   {
-    name: 'ragas_evaluation',
-    description: 'Evaluate the quality of a RAG (Retrieval-Augmented Generation) response using RAGAS metrics. Provides faithfulness, relevancy, context precision, and context recall scores.',
+    name: "ragas_evaluation",
+    description:
+      "Evaluate the quality of a RAG (Retrieval-Augmented Generation) response using RAGAS metrics. Provides faithfulness, relevancy, context precision, and context recall scores.",
     schema: ragasEvaluationSchema,
-  }
+  },
 );
 
 /**
@@ -102,7 +108,7 @@ export async function evaluateRAGOutput(input: RagasEvaluationInput): Promise<{
   lowScores?: string[];
 }> {
   const config: RagasConfig = {
-    api_key: input.apiKey,  // defaults to LLM_API_KEY
+    api_key: input.apiKey, // defaults to LLM_API_KEY
     model: input.model || RAGAS_CONFIG.model,
     metrics: input.metrics || [...RAGAS_CONFIG.defaultMetrics],
   };
@@ -126,13 +132,14 @@ export async function evaluateRAGOutput(input: RagasEvaluationInput): Promise<{
   }
 
   // Create summary
-  const summary = lowScores.length > 0
-    ? `Evaluation complete. Low scores detected in: ${lowScores.join(', ')}. Consider improving the ${
-      lowScores.includes('faithfulness') ? 'answer alignment with context' : ''
-    }${lowScores.includes('answer_relevancy') ? 'answer relevance' : ''
-    }${lowScores.includes('context_precision') ? 'retrieval precision' : ''
-    }${lowScores.includes('context_recall') ? 'retrieval coverage' : ''}.`
-    : 'Evaluation complete. All metrics show acceptable performance.';
+  const summary =
+    lowScores.length > 0
+      ? `Evaluation complete. Low scores detected in: ${lowScores.join(", ")}. Consider improving the ${
+          lowScores.includes("faithfulness") ? "answer alignment with context" : ""
+        }${lowScores.includes("answer_relevancy") ? "answer relevance" : ""}${
+          lowScores.includes("context_precision") ? "retrieval precision" : ""
+        }${lowScores.includes("context_recall") ? "retrieval coverage" : ""}.`
+      : "Evaluation complete. All metrics show acceptable performance.";
 
   return { results, summary, lowScores };
 }

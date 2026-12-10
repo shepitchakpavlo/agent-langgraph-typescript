@@ -6,17 +6,17 @@ import { retry } from "../lib/retry";
  * Query vector store with retry logic for transient connection errors
  */
 async function queryVectorStoreWithRetry(vectorStore: any, query: string) {
-  const results = await retry(
-    () => vectorStore.similaritySearch(query, 3) as Promise<any[]>,
-    {
-      maxAttempts: 2,
-      initialDelay: 1000,
-      backoffMultiplier: 2,
-      onRetry: (attempt, error, delay) => {
-        console.log(`[queryMemory] Retry attempt ${attempt}/2 after ${Math.round(delay)}ms due to:`, error.message || error);
-      },
-    }
-  );
+  const results = await retry(() => vectorStore.similaritySearch(query, 3) as Promise<any[]>, {
+    maxAttempts: 2,
+    initialDelay: 1000,
+    backoffMultiplier: 2,
+    onRetry: (attempt, error, delay) => {
+      console.log(
+        `[queryMemory] Retry attempt ${attempt}/2 after ${Math.round(delay)}ms due to:`,
+        error.message || error,
+      );
+    },
+  });
   return results;
 }
 
@@ -24,17 +24,16 @@ async function queryVectorStoreWithRetry(vectorStore: any, query: string) {
  * Get vector store with retry logic for connection errors
  */
 async function getVectorStoreWithRetry() {
-  const vectorStore = await retry(
-    () => getVectorStore() as Promise<any>,
-    {
-      maxAttempts: 2,
-      initialDelay: 1000,
-      backoffMultiplier: 1.5,
-      onRetry: (attempt, error, delay) => {
-        console.log(`[queryMemory] Vector store connection retry ${attempt}/2 after ${Math.round(delay)}ms`);
-      },
-    }
-  );
+  const vectorStore = await retry(() => getVectorStore() as Promise<any>, {
+    maxAttempts: 2,
+    initialDelay: 1000,
+    backoffMultiplier: 1.5,
+    onRetry: (attempt, _error, delay) => {
+      console.log(
+        `[queryMemory] Vector store connection retry ${attempt}/2 after ${Math.round(delay)}ms`,
+      );
+    },
+  });
   return vectorStore;
 }
 
@@ -43,12 +42,13 @@ async function getVectorStoreWithRetry() {
  */
 export const queryMemoryTool = new DynamicTool({
   name: "query_memory",
-  description: "Search the long-term memory for previously researched information, facts, and technical details. Use this before searching the web to see if we already have the answer.",
+  description:
+    "Search the long-term memory for previously researched information, facts, and technical details. Use this before searching the web to see if we already have the answer.",
   func: async (query: string) => {
     try {
       const vectorStore = await getVectorStoreWithRetry();
       const results = await queryVectorStoreWithRetry(vectorStore, query);
-      
+
       if (!results || results.length === 0) {
         return "No relevant information found in long-term memory.";
       }
@@ -60,7 +60,7 @@ export const queryMemoryTool = new DynamicTool({
       console.error("Error querying memory details:", {
         message: error.message,
         stack: error.stack,
-        query
+        query,
       });
       return `An error occurred while querying the long-term memory: ${error.message}`;
     }

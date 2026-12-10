@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import { messageText } from "./messageContent";
 
 describe("messageText", () => {
@@ -11,13 +11,13 @@ describe("messageText", () => {
       messageText([
         { type: "text", text: "Hello " },
         { type: "text", text: "world" },
-      ])
+      ]),
     ).toBe("Hello world");
   });
 
   it("accepts blocks without a type field and skips non-text blocks", () => {
     expect(
-      messageText([{ text: "a" }, { type: "reasoning", summary: [] }, { type: "text", text: "b" }])
+      messageText([{ text: "a" }, { type: "reasoning", summary: [] }, { type: "text", text: "b" }]),
     ).toBe("ab");
   });
 

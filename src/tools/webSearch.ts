@@ -1,6 +1,6 @@
-import { TavilySearch } from "@langchain/tavily";
 import { DynamicTool } from "@langchain/core/tools";
-import { CacheWrapper, withCache, CachedResult } from "../lib/cache";
+import { TavilySearch } from "@langchain/tavily";
+import { CacheWrapper, withCache } from "../lib/cache";
 import { retry } from "../lib/retry";
 
 // Cache wrapper with 5-minute TTL for search results
@@ -32,17 +32,17 @@ async function performSearch(query: string): Promise<CachedSearchResult> {
 
 // Search with retry logic for transient errors
 async function performSearchWithRetry(query: string): Promise<CachedSearchResult> {
-  return retry(
-    () => performSearch(query),
-    {
-      maxAttempts: 3,
-      initialDelay: 1000,
-      backoffMultiplier: 2,
-      onRetry: (attempt, error, delay) => {
-        console.log(`[WebSearch] Retry attempt ${attempt}/3 after ${Math.round(delay)}ms due to:`, error.message || error);
-      },
-    }
-  );
+  return retry(() => performSearch(query), {
+    maxAttempts: 3,
+    initialDelay: 1000,
+    backoffMultiplier: 2,
+    onRetry: (attempt, error, delay) => {
+      console.log(
+        `[WebSearch] Retry attempt ${attempt}/3 after ${Math.round(delay)}ms due to:`,
+        error.message || error,
+      );
+    },
+  });
 }
 
 // Wrap search function with caching and retry
@@ -63,16 +63,16 @@ export const webSearch = new DynamicTool({
   description: "Search the web for a given query to find factual information and research details.",
   func: async (query: string) => {
     // Validate query before proceeding
-    if (!query || typeof query !== 'string' || query.trim().length < 2) {
+    if (!query || typeof query !== "string" || query.trim().length < 2) {
       return JSON.stringify({
         error: `Invalid query: must be at least 2 characters`,
-        query: query || 'undefined',
+        query: query || "undefined",
       });
     }
 
     try {
       const cacheKey = JSON.stringify([query]);
-      
+
       // Check cache BEFORE executing to determine hit/miss
       const cachedResult = await searchCache.get(cacheKey);
       const isCacheHit = cachedResult !== undefined;

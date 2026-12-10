@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
 import { Text } from "ink";
+import { useEffect, useState } from "react";
 
 /**
  * Spinner - Animated text spinner for terminal UI.
@@ -24,11 +24,7 @@ interface SpinnerProps {
   intervalMs?: number;
 }
 
-export default function Spinner({
-  label,
-  color = "cyan",
-  intervalMs = 80,
-}: SpinnerProps) {
+export default function Spinner({ label, color = "cyan", intervalMs = 80 }: SpinnerProps) {
   const [frameIndex, setFrameIndex] = useState(0);
 
   useEffect(() => {

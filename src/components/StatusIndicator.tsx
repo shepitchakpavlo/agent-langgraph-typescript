@@ -1,7 +1,6 @@
-import React from "react";
-import { Text, Box } from "ink";
-import Spinner from "./Spinner.js";
+import { Box, Text } from "ink";
 import ProgressBar from "./ProgressBar.js";
+import Spinner from "./Spinner.js";
 
 /**
  * StatusIndicator - Shows current operation status with visual feedback.
@@ -59,9 +58,7 @@ export default function StatusIndicator({ status, message, startTime }: StatusIn
       </Box>
 
       {/* Progress bar only visible during active operations */}
-      {isAnimating && (
-        <ProgressBar active color={color} startTime={startTime} />
-      )}
+      {isAnimating && <ProgressBar active color={color} startTime={startTime} />}
     </Box>
   );
 }

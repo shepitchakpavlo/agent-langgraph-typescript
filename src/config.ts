@@ -6,7 +6,7 @@
  * OpenAI-compatible API — a local gateway, OpenRouter, OpenAI, vLLM, Ollama…
  */
 
-import 'dotenv/config';
+import "dotenv/config";
 
 /** An OpenAI-compatible endpoint (chat or embeddings). */
 export interface EndpointConfig {
@@ -18,24 +18,29 @@ export interface EndpointConfig {
 // Model configuration. The ids are whatever your provider calls them.
 export const MODEL_CONFIG = {
   // Default model for the production agent (needs tool calling + structured output)
-  DEFAULT_MODEL: process.env.LLM_MODEL || '',
-  
+  DEFAULT_MODEL: process.env.LLM_MODEL || "",
+
   // Alternative model for comparisons (e.g., model_comparison experiments)
-  COMPARISON_MODEL: process.env.COMPARISON_MODEL || process.env.LLM_MODEL || '',
-  
+  COMPARISON_MODEL: process.env.COMPARISON_MODEL || process.env.LLM_MODEL || "",
+
   // Model acting as LLM judge for RAGAS
-  EVALUATION_MODEL: process.env.EVAL_MODEL || process.env.LLM_MODEL || '',
-  
+  EVALUATION_MODEL: process.env.EVAL_MODEL || process.env.LLM_MODEL || "",
+
   // Default metrics for RAGAS evaluation
-  DEFAULT_METRICS: ['faithfulness', 'answer_relevancy', 'context_precision', 'context_recall'] as const,
-  
+  DEFAULT_METRICS: [
+    "faithfulness",
+    "answer_relevancy",
+    "context_precision",
+    "context_recall",
+  ] as const,
+
   // Default temperature for agent
   DEFAULT_TEMPERATURE: 0,
 } as const;
 
 function missingEnv(name: string): Error {
   return new Error(
-    `${name} is not set. Copy .env.example to .env and point LLM_BASE_URL / LLM_API_KEY / LLM_MODEL / EMBEDDINGS_MODEL at any OpenAI-compatible provider.`
+    `${name} is not set. Copy .env.example to .env and point LLM_BASE_URL / LLM_API_KEY / LLM_MODEL / EMBEDDINGS_MODEL at any OpenAI-compatible provider.`,
   );
 }
 
@@ -52,52 +57,50 @@ function optional(name: string, fallback: () => string): string {
 
 /** A node routes to its own model/effort/temperature through these env keys. */
 export const NODE_LLM_KEYS = [
-  'researchAgent',
-  'researchAssessor',
-  'analystAgent',
-  'writerAgent',
-  'factCheckerAgent',
+  "researchAgent",
+  "researchAssessor",
+  "analystAgent",
+  "writerAgent",
+  "factCheckerAgent",
 ] as const;
 
 export type LlmNode = (typeof NODE_LLM_KEYS)[number];
 
 /** `omit` sends no temperature at all (some models reject it with a 400). */
-export type Temperature = number | 'omit';
+export type Temperature = number | "omit";
 
 /**
  * node -> override env keys. Unset keys fall back to LLM_MODEL /
  * LLM_REASONING_EFFORT / LLM_TEMPERATURE.
  */
-export const NODE_LLM_ENV: Record<
-  LlmNode,
-  { model: string; effort: string; temperature: string }
-> = {
-  researchAgent: {
-    model: 'LLM_MODEL_RESEARCH_AGENT',
-    effort: 'LLM_REASONING_EFFORT_RESEARCH_AGENT',
-    temperature: 'LLM_TEMPERATURE_RESEARCH_AGENT',
-  },
-  researchAssessor: {
-    model: 'LLM_MODEL_RESEARCH_ASSESSOR',
-    effort: 'LLM_REASONING_EFFORT_RESEARCH_ASSESSOR',
-    temperature: 'LLM_TEMPERATURE_RESEARCH_ASSESSOR',
-  },
-  analystAgent: {
-    model: 'LLM_MODEL_ANALYST_AGENT',
-    effort: 'LLM_REASONING_EFFORT_ANALYST_AGENT',
-    temperature: 'LLM_TEMPERATURE_ANALYST_AGENT',
-  },
-  writerAgent: {
-    model: 'LLM_MODEL_WRITER_AGENT',
-    effort: 'LLM_REASONING_EFFORT_WRITER_AGENT',
-    temperature: 'LLM_TEMPERATURE_WRITER_AGENT',
-  },
-  factCheckerAgent: {
-    model: 'LLM_MODEL_FACT_CHECKER_AGENT',
-    effort: 'LLM_REASONING_EFFORT_FACT_CHECKER_AGENT',
-    temperature: 'LLM_TEMPERATURE_FACT_CHECKER_AGENT',
-  },
-};
+export const NODE_LLM_ENV: Record<LlmNode, { model: string; effort: string; temperature: string }> =
+  {
+    researchAgent: {
+      model: "LLM_MODEL_RESEARCH_AGENT",
+      effort: "LLM_REASONING_EFFORT_RESEARCH_AGENT",
+      temperature: "LLM_TEMPERATURE_RESEARCH_AGENT",
+    },
+    researchAssessor: {
+      model: "LLM_MODEL_RESEARCH_ASSESSOR",
+      effort: "LLM_REASONING_EFFORT_RESEARCH_ASSESSOR",
+      temperature: "LLM_TEMPERATURE_RESEARCH_ASSESSOR",
+    },
+    analystAgent: {
+      model: "LLM_MODEL_ANALYST_AGENT",
+      effort: "LLM_REASONING_EFFORT_ANALYST_AGENT",
+      temperature: "LLM_TEMPERATURE_ANALYST_AGENT",
+    },
+    writerAgent: {
+      model: "LLM_MODEL_WRITER_AGENT",
+      effort: "LLM_REASONING_EFFORT_WRITER_AGENT",
+      temperature: "LLM_TEMPERATURE_WRITER_AGENT",
+    },
+    factCheckerAgent: {
+      model: "LLM_MODEL_FACT_CHECKER_AGENT",
+      effort: "LLM_REASONING_EFFORT_FACT_CHECKER_AGENT",
+      temperature: "LLM_TEMPERATURE_FACT_CHECKER_AGENT",
+    },
+  };
 
 export interface NodeLlmConfig {
   model: string;
@@ -110,19 +113,17 @@ export interface NodeLlmConfig {
 function parseTemperature(raw: string | undefined, source: string): Temperature {
   const value = raw?.trim();
   if (!value) return MODEL_CONFIG.DEFAULT_TEMPERATURE;
-  if (value.toLowerCase() === 'omit') return 'omit';
+  if (value.toLowerCase() === "omit") return "omit";
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) {
-    throw new Error(
-      `${source} must be a number or 'omit' (got "${value}"). See .env.example.`
-    );
+    throw new Error(`${source} must be a number or 'omit' (got "${value}"). See .env.example.`);
   }
   return parsed;
 }
 
 /** Global `LLM_TEMPERATURE` — used by the legacy single client. */
 export function resolveTemperature(): Temperature {
-  return parseTemperature(process.env.LLM_TEMPERATURE, 'LLM_TEMPERATURE');
+  return parseTemperature(process.env.LLM_TEMPERATURE, "LLM_TEMPERATURE");
 }
 
 /**
@@ -136,7 +137,7 @@ export function resolveNodeLlm(node: LlmNode): NodeLlmConfig {
   const effort = process.env[keys.effort]?.trim() || process.env.LLM_REASONING_EFFORT?.trim();
   const temperature = parseTemperature(
     process.env[keys.temperature]?.trim() || process.env.LLM_TEMPERATURE,
-    keys.temperature
+    keys.temperature,
   );
   return { model, effort: effort || undefined, temperature };
 }
@@ -147,27 +148,27 @@ export function resolveNodeLlm(node: LlmNode): NodeLlmConfig {
  */
 export function getLlmConfig(): EndpointConfig {
   return {
-    baseUrl: required('LLM_BASE_URL'),
-    apiKey: required('LLM_API_KEY'),
-    model: MODEL_CONFIG.DEFAULT_MODEL || required('LLM_MODEL'),
+    baseUrl: required("LLM_BASE_URL"),
+    apiKey: required("LLM_API_KEY"),
+    model: MODEL_CONFIG.DEFAULT_MODEL || required("LLM_MODEL"),
   };
 }
 
 /** Judge endpoint for RAGAS — defaults to the agent endpoint. */
 export function getEvaluationConfig(): EndpointConfig {
   return {
-    baseUrl: optional('EVAL_BASE_URL', () => required('LLM_BASE_URL')),
-    apiKey: optional('EVAL_API_KEY', () => required('LLM_API_KEY')),
-    model: MODEL_CONFIG.EVALUATION_MODEL || required('LLM_MODEL'),
+    baseUrl: optional("EVAL_BASE_URL", () => required("LLM_BASE_URL")),
+    apiKey: optional("EVAL_API_KEY", () => required("LLM_API_KEY")),
+    model: MODEL_CONFIG.EVALUATION_MODEL || required("LLM_MODEL"),
   };
 }
 
 /** Embeddings endpoint — defaults to the agent endpoint and key (one provider serves all). */
 export function getEmbeddingsConfig(): EndpointConfig {
   return {
-    baseUrl: optional('EMBEDDINGS_BASE_URL', () => required('LLM_BASE_URL')),
-    apiKey: optional('EMBEDDINGS_API_KEY', () => required('LLM_API_KEY')),
-    model: required('EMBEDDINGS_MODEL'),
+    baseUrl: optional("EMBEDDINGS_BASE_URL", () => required("LLM_BASE_URL")),
+    apiKey: optional("EMBEDDINGS_API_KEY", () => required("LLM_API_KEY")),
+    model: required("EMBEDDINGS_MODEL"),
   };
 }
 
@@ -176,7 +177,7 @@ export const RAGAS_CONFIG = {
   model: MODEL_CONFIG.EVALUATION_MODEL,
   defaultMetrics: MODEL_CONFIG.DEFAULT_METRICS,
   timeout: 180, // per-operation seconds; long reports + a slow judge exceed 120s in the tail
-  concurrencyLimit: 5,  // Max parallel evaluations
+  concurrencyLimit: 5, // Max parallel evaluations
   scoreThresholds: {
     good: 0.7,
     acceptable: 0.5,

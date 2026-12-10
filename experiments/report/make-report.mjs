@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { spawnSync } from "node:child_process";
 /**
  * Zero-dependency report generator.
  *
@@ -11,7 +12,6 @@
  * and exits non-zero on any problem.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { spawnSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -76,7 +76,8 @@ const nodes = PIPELINE.filter((n) => cells.some((c) => c.node === n)).concat(
 const models = [...new Set(cells.map((c) => c.model))];
 
 /* ── winners: analysis.json first, else the documented rule ──────────────── */
-const bestQuality = (node) => Math.max(...cells.filter((c) => c.node === node).map((c) => c.quality));
+const _bestQuality = (node) =>
+  Math.max(...cells.filter((c) => c.node === node).map((c) => c.quality));
 
 function ruleWinner(node) {
   const list = cells.filter((c) => c.node === node);
@@ -89,7 +90,9 @@ function ruleWinner(node) {
     };
   }
   return {
-    cell: list.reduce((a, b) => (b.validity > a.validity || (b.validity === a.validity && b.quality > a.quality) ? b : a)),
+    cell: list.reduce((a, b) =>
+      b.validity > a.validity || (b.validity === a.validity && b.quality > a.quality) ? b : a,
+    ),
     rule: `no cell met the quality+validity gate — highest validity (${(list.reduce((a, b) => Math.max(a, b.validity ?? 0), 0) * 100).toFixed(0)}%)`,
   };
 }
@@ -102,15 +105,21 @@ for (const node of nodes) {
   let cell = rule.cell;
   let source = "rule";
   if (declared) {
-    const hit = cells.find((c) => c.node === node && c.model === declared.model && c.effort === declared.effort);
+    const hit = cells.find(
+      (c) => c.node === node && c.model === declared.model && c.effort === declared.effort,
+    );
     if (hit) {
       cell = hit;
       source = "analysis.json";
       if (declared.model !== rule.cell.model || declared.effort !== rule.cell.effort) {
-        winnerNotes.push(`${node}: analysis.json says ${declared.model}/${declared.effort}, rule says ${rule.cell.model}/${rule.cell.effort} — using analysis.json`);
+        winnerNotes.push(
+          `${node}: analysis.json says ${declared.model}/${declared.effort}, rule says ${rule.cell.model}/${rule.cell.effort} — using analysis.json`,
+        );
       }
     } else {
-      winnerNotes.push(`${node}: analysis.json winner ${declared.model}/${declared.effort} not in cells — fell back to rule`);
+      winnerNotes.push(
+        `${node}: analysis.json winner ${declared.model}/${declared.effort} not in cells — fell back to rule`,
+      );
     }
   }
   winners[node] = {
@@ -128,7 +137,9 @@ for (const node of nodes) {
 }
 
 /* ── graph multipliers (full-mode run) ──────────────────────────────────── */
-const fullRun = runs.find((r) => r.ok !== false && r.mode === "full" && r.nodeInvocations) ?? runs.find((r) => r.nodeInvocations);
+const fullRun =
+  runs.find((r) => r.ok !== false && r.mode === "full" && r.nodeInvocations) ??
+  runs.find((r) => r.nodeInvocations);
 const multipliers = {};
 for (const node of Object.keys(MULT_DEFAULT)) {
   if (!fullRun) {
@@ -138,9 +149,17 @@ for (const node of Object.keys(MULT_DEFAULT)) {
   const key = Object.keys(fullRun.nodeInvocations ?? {}).find((k) => NODE_ALIAS[k] === node);
   multipliers[node] = key ? fullRun.nodeInvocations[key] : MULT_DEFAULT[node];
 }
-const MULT_SOURCE = fullRun ? `graph/runs.json · config ${fullRun.config} (${fullRun.mode})` : "defaults (no full-mode graph run)";
+const MULT_SOURCE = fullRun
+  ? `graph/runs.json · config ${fullRun.config} (${fullRun.mode})`
+  : "defaults (no full-mode graph run)";
 
-const dsRun = runs.find((r) => /deepseek/i.test(r.model ?? "") && /high/i.test(r.effort ?? "") && r.ok !== false && r.mode === "full");
+const dsRun = runs.find(
+  (r) =>
+    /deepseek/i.test(r.model ?? "") &&
+    /high/i.test(r.effort ?? "") &&
+    r.ok !== false &&
+    r.mode === "full",
+);
 const dsBaselineUSD = dsRun?.costUSD ?? 0.0053163;
 
 /* ── mix estimate ───────────────────────────────────────────────────────── */
@@ -155,7 +174,9 @@ const ratio = mixEstimateUSD / dsBaselineUSD;
 
 let isolationRatio = null;
 if (existsSync(COSTMODEL)) {
-  const m = readFileSync(COSTMODEL, "utf8").match(/\*\*mean\*\*\s*\|[^|]*\|[^|]*\|\s*\*\*([\d.]+)\*\*/);
+  const m = readFileSync(COSTMODEL, "utf8").match(
+    /\*\*mean\*\*\s*\|[^|]*\|[^|]*\|\s*\*\*([\d.]+)\*\*/,
+  );
   if (m) isolationRatio = Number(m[1]);
 }
 const graphShapeUSD = isolationRatio ? mixEstimateUSD / isolationRatio : null;
@@ -176,7 +197,13 @@ const MODEL_COLORS = {
   "ocg/qwen3.8-flash": "#f7768e",
 };
 const MODEL_SHORT = (m) => String(m ?? "").replace(/^ocg\//, "");
-const SHORT_NODE = { researchAgent: "research", assessor: "assessor", analyst: "analyst", writer: "writer", factChecker: "factCheck" };
+const SHORT_NODE = {
+  researchAgent: "research",
+  assessor: "assessor",
+  analyst: "analyst",
+  writer: "writer",
+  factChecker: "factCheck",
+};
 const EFFORT_ORDER = ["none", "minimal", "low", "medium", "high", "xhigh", "max", "default"];
 const INK = "#e6edf3";
 const MUTED = "#8b949e";
@@ -185,7 +212,10 @@ const modelColor = (m) => MODEL_COLORS[m] ?? "#8b949e";
 const nodeColor = (n) => NODE_COLORS[n] ?? NODE_COLORS.unknown;
 
 const esc = (s) =>
-  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  String(s ?? "").replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+  );
 const usd = (v) => (v == null ? "—" : v < 0.01 ? `$${v.toFixed(5)}` : `$${v.toFixed(4)}`);
 const pct = (v) => (v == null ? "—" : `${(v * 100).toFixed(0)}%`);
 const num = (v) => (v == null ? "—" : Number(v).toLocaleString("en-US"));
@@ -209,14 +239,16 @@ function legend(items, x0, y, kind = "dot") {
     out += `<text x="${x + 10}" y="${y}" fill="${MUTED}" font-size="11">${esc(it.label)}</text>`;
     x += 118;
   }
-  return out + `</g>`;
+  return `${out}</g>`;
 }
 
 function panelLegend(used, cols, panelW, panelH, gapX, gapY, m, items, note, dash = true) {
   const idx = used;
-  const cx = idx % cols, cy = Math.floor(idx / cols);
+  const cx = idx % cols,
+    cy = Math.floor(idx / cols);
   if (cy >= Math.ceil(used / cols) + 1) return "";
-  const ox = cx * (panelW + gapX), oy = cy * (panelH + gapY);
+  const ox = cx * (panelW + gapX),
+    oy = cy * (panelH + gapY);
   let out = `<g>`;
   items.forEach((it, i) => {
     const y = oy + m.t + 6 + i * 20;
@@ -224,10 +256,11 @@ function panelLegend(used, cols, panelW, panelH, gapX, gapY, m, items, note, das
   });
   if (note) {
     const y = oy + m.t + 6 + items.length * 20 + 12;
-    if (dash) out += `<line x1="${ox + m.l}" x2="${ox + m.l + 22}" y1="${y}" y2="${y}" stroke="${INK}" stroke-dasharray="5 3"/>`;
+    if (dash)
+      out += `<line x1="${ox + m.l}" x2="${ox + m.l + 22}" y1="${y}" y2="${y}" stroke="${INK}" stroke-dasharray="5 3"/>`;
     out += `<text x="${ox + m.l}" y="${y + 16}" fill="${MUTED}" font-size="10">${esc(note)}</text>`;
   }
-  return out + `</g>`;
+  return `${out}</g>`;
 }
 
 /* ── (1) quality vs cost per node, Pareto frontier ──────────────────────── */
@@ -245,23 +278,34 @@ function pareto(points) {
 }
 
 function scatterChart() {
-  const W = 980, cols = 3, rows = Math.ceil(nodes.length / cols);
-  const panelH = 196, gapX = 22, gapY = 14, m = { l: 46, r: 14, t: 26, b: 40 };
+  const W = 980,
+    cols = 3,
+    rows = Math.ceil(nodes.length / cols);
+  const panelH = 196,
+    gapX = 22,
+    gapY = 14,
+    m = { l: 46, r: 14, t: 26, b: 40 };
   const panelW = (W - gapX * (cols - 1)) / cols;
-  const iw = panelW - m.l - m.r, ih = panelH - m.t - m.b;
+  const iw = panelW - m.l - m.r,
+    ih = panelH - m.t - m.b;
   const H = rows * panelH + gapY * (rows - 1) + 30;
 
   const costs = cells.map((c) => c.costPerCaseUSD);
   const quals = cells.map((c) => c.quality);
-  const x0 = Math.min(...costs), x1 = Math.max(...costs);
+  const x0 = Math.min(...costs),
+    x1 = Math.max(...costs);
   const xPad = (x1 - x0) * 0.1 || 0.00005;
-  const xMin = Math.max(0, x0 - xPad), xMax = x1 + xPad;
-  const yMin = Math.max(0, Math.min(...quals) - 0.07), yMax = Math.min(1.02, Math.max(...quals) + 0.05);
+  const xMin = Math.max(0, x0 - xPad),
+    xMax = x1 + xPad;
+  const yMin = Math.max(0, Math.min(...quals) - 0.07),
+    yMax = Math.min(1.02, Math.max(...quals) + 0.05);
 
   let body = "";
   nodes.forEach((node, pi) => {
-    const cx = pi % cols, cy = Math.floor(pi / cols);
-    const ox = cx * (panelW + gapX), oy = cy * (panelH + gapY);
+    const cx = pi % cols,
+      cy = Math.floor(pi / cols);
+    const ox = cx * (panelW + gapX),
+      oy = cy * (panelH + gapY);
     const pts = cells.filter((c) => c.node === node);
     const sx = (v) => ox + m.l + ((v - xMin) / (xMax - xMin || 1)) * iw;
     const sy = (v) => oy + m.t + ih - ((v - yMin) / (yMax - yMin || 1)) * ih;
@@ -297,10 +341,18 @@ function scatterChart() {
     body += `</g>`;
   });
   body += `<text x="${m.l}" y="${H - 10}" fill="${MUTED}" font-size="10">x = cost per call (USD) · y = quality</text>`;
-  body += panelLegend(nodes.length, cols, panelW, panelH, gapX, gapY, m, [
-    ...models.map((mo) => ({ label: MODEL_SHORT(mo), color: modelColor(mo) })),
-  ], "Pareto = no cell is cheaper and better");
-  return svgOpen(W, H) + body + `</svg>`;
+  body += panelLegend(
+    nodes.length,
+    cols,
+    panelW,
+    panelH,
+    gapX,
+    gapY,
+    m,
+    [...models.map((mo) => ({ label: MODEL_SHORT(mo), color: modelColor(mo) }))],
+    "Pareto = no cell is cheaper and better",
+  );
+  return `${svgOpen(W, H) + body}</svg>`;
 }
 
 /* ── (2) effort slope: quality at lowest vs highest effort per model ─────── */
@@ -313,31 +365,52 @@ function slopeRows() {
   }
   const out = [];
   for (const list of groups.values()) {
-    const sorted = [...list].sort((a, b) => EFFORT_ORDER.indexOf(a.effort) - EFFORT_ORDER.indexOf(b.effort));
+    const sorted = [...list].sort(
+      (a, b) => EFFORT_ORDER.indexOf(a.effort) - EFFORT_ORDER.indexOf(b.effort),
+    );
     if (sorted.length < 2) continue;
-    const first = sorted[0], last = sorted[sorted.length - 1];
-    out.push({ node: first.node, model: first.model, from: first.effort, to: last.effort, q0: first.quality, q1: last.quality, dQ: last.quality - first.quality, dCost: last.costPerCaseUSD - first.costPerCaseUSD });
+    const first = sorted[0],
+      last = sorted[sorted.length - 1];
+    out.push({
+      node: first.node,
+      model: first.model,
+      from: first.effort,
+      to: last.effort,
+      q0: first.quality,
+      q1: last.quality,
+      dQ: last.quality - first.quality,
+      dCost: last.costPerCaseUSD - first.costPerCaseUSD,
+    });
   }
   return out;
 }
 
 function slopeChart() {
   const rows = slopeRows();
-  const W = 980, cols = 3, panelH = 200, gapX = 22, gapY = 14, m = { l: 40, r: 36, t: 26, b: 34 };
+  const W = 980,
+    cols = 3,
+    panelH = 200,
+    gapX = 22,
+    gapY = 14,
+    m = { l: 40, r: 36, t: 26, b: 34 };
   const panelW = (W - gapX * (cols - 1)) / cols;
-  const iw = panelW - m.l - m.r, ih = panelH - m.t - m.b;
+  const iw = panelW - m.l - m.r,
+    ih = panelH - m.t - m.b;
   const panNodes = nodes.filter((n) => rows.some((r) => r.node === n));
   const panRows = Math.ceil(panNodes.length / cols);
   const H = panRows * panelH + gapY * (panRows - 1) + 30;
   const qs = rows.flatMap((r) => [r.q0, r.q1]);
-  const xMin = Math.max(0, Math.min(...qs) - 0.03), xMax = Math.min(1.02, Math.max(...qs) + 0.03);
+  const xMin = Math.max(0, Math.min(...qs) - 0.03),
+    xMax = Math.min(1.02, Math.max(...qs) + 0.03);
   const ABBR = { deepseek: "ds", mimo: "mimo", glm: "glm", qwen: "qwen" };
   const shortModel = (model) => ABBR[MODEL_SHORT(model).split("-")[0]] ?? MODEL_SHORT(model);
 
   let body = "";
   panNodes.forEach((node, pi) => {
-    const cx = pi % cols, cy = Math.floor(pi / cols);
-    const ox = cx * (panelW + gapX), oy = cy * (panelH + gapY);
+    const cx = pi % cols,
+      cy = Math.floor(pi / cols);
+    const ox = cx * (panelW + gapX),
+      oy = cy * (panelH + gapY);
     const sx = (v) => ox + m.l + ((v - xMin) / (xMax - xMin || 1)) * iw;
     body += `<g><text x="${ox + m.l}" y="${oy + 15}" fill="${INK}" font-size="12.5" font-weight="600">${esc(SHORT_NODE[node] ?? node)}</text>`;
     body += `<text x="${ox + panelW - m.r}" y="${oy + 15}" fill="${MUTED}" font-size="10" text-anchor="end">Δ quality</text>`;
@@ -346,10 +419,13 @@ function slopeChart() {
       body += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${oy + m.t}" y2="${oy + m.t + ih}" stroke="${GRID}"/>`;
       body += `<text x="${x.toFixed(1)}" y="${oy + m.t + ih + 13}" fill="${MUTED}" font-size="9" text-anchor="middle">${fmtQ(t)}</text>`;
     }
-    const rs = rows.filter((r) => r.node === node).sort((a, b) => MODEL_SHORT(a.model).localeCompare(MODEL_SHORT(b.model)));
+    const rs = rows
+      .filter((r) => r.node === node)
+      .sort((a, b) => MODEL_SHORT(a.model).localeCompare(MODEL_SHORT(b.model)));
     rs.forEach((r, ri) => {
       const y = oy + m.t + ih * ((ri + 0.5) / Math.max(1, rs.length));
-      const x0 = sx(r.q0), x1 = sx(r.q1);
+      const x0 = sx(r.q0),
+        x1 = sx(r.q1);
       body += `<text x="${ox + 2}" y="${(y + 3).toFixed(1)}" fill="${MUTED}" font-size="8.5" opacity="0.9">${esc(shortModel(r.model))}</text>`;
       body += `<line x1="${Math.min(x0, x1).toFixed(1)}" x2="${Math.max(x0, x1).toFixed(1)}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${modelColor(r.model)}" stroke-width="2" stroke-linecap="round" opacity="0.55"><title>${esc(
         `${MODEL_SHORT(r.model)} · ${r.from} → ${r.to}\nquality ${r.q0.toFixed(3)} → ${r.q1.toFixed(3)} (Δ ${r.dQ >= 0 ? "+" : ""}${r.dQ.toFixed(3)})\nΔcost ${r.dCost >= 0 ? "+" : ""}${usd(r.dCost)}/call`,
@@ -361,18 +437,33 @@ function slopeChart() {
     body += `</g>`;
   });
   body += `<text x="${m.l}" y="${H - 10}" fill="${MUTED}" font-size="10">○ lowest measured effort → ● highest, per model · x = quality (noise floor ≈ 0.015)</text>`;
-  body += panelLegend(panNodes.length, cols, panelW, panelH, gapX, gapY, m, models.map((mo) => ({ label: MODEL_SHORT(mo), color: modelColor(mo) })), null);
-  return svgOpen(W, H) + body + `</svg>`;
+  body += panelLegend(
+    panNodes.length,
+    cols,
+    panelW,
+    panelH,
+    gapX,
+    gapY,
+    m,
+    models.map((mo) => ({ label: MODEL_SHORT(mo), color: modelColor(mo) })),
+    null,
+  );
+  return `${svgOpen(W, H) + body}</svg>`;
 }
 
 /* ── (3) latency vs quality ─────────────────────────────────────────────── */
 function latencyChart() {
-  const W = 980, H = 330, m = { l: 52, r: 150, t: 20, b: 48 };
-  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const W = 980,
+    H = 330,
+    m = { l: 52, r: 150, t: 20, b: 48 };
+  const iw = W - m.l - m.r,
+    ih = H - m.t - m.b;
   const xs = cells.map((c) => (c.p50ms ?? 0) / 1000);
   const ys = cells.map((c) => c.quality);
-  const xMin = 0, xMax = Math.max(...xs) * 1.06;
-  const yMin = Math.max(0, Math.min(...ys) - 0.06), yMax = Math.min(1.02, Math.max(...ys) + 0.04);
+  const xMin = 0,
+    xMax = Math.max(...xs) * 1.06;
+  const yMin = Math.max(0, Math.min(...ys) - 0.06),
+    yMax = Math.min(1.02, Math.max(...ys) + 0.04);
   const sx = (v) => m.l + ((v - xMin) / (xMax - xMin || 1)) * iw;
   const sy = (v) => m.t + ih - ((v - yMin) / (yMax - yMin || 1)) * ih;
 
@@ -409,13 +500,17 @@ function latencyChart() {
   });
   const ry = m.t + 30 + new Set(cells.map((c) => c.node)).size * 20 + 14;
   body += `<circle cx="${lx + 4}" cy="${ry}" r="6" fill="none" stroke="${INK}" stroke-width="1.6"/><text x="${lx + 16}" y="${ry + 4}" fill="${MUTED}" font-size="10.5">recommended</text>`;
-  return svgOpen(W, H) + body + `</svg>`;
+  return `${svgOpen(W, H) + body}</svg>`;
 }
 
 /* ── (4) recommended-mix cost split, stacked bars ───────────────────────── */
 function mixSplitChart() {
-  const W = 980, H = 250, m = { l: 250, r: 120, t: 22, b: 74 };
-  const iw = W - m.l - m.r, barH = 30, rowH = 64;
+  const W = 980,
+    H = 250,
+    m = { l: 250, r: 120, t: 22, b: 74 };
+  const iw = W - m.l - m.r,
+    barH = 30,
+    rowH = 64;
   const measured = dsRun?.nodes
     ? Object.entries(dsRun.nodes)
         .filter(([, b]) => (b.costUSD ?? 0) > 0)
@@ -423,8 +518,23 @@ function mixSplitChart() {
     : [];
   const measuredTotal = measured.reduce((s, r) => s + r.usd, 0);
   const rowsData = [
-    { label: `measured · ${MODEL_SHORT(dsRun?.model ?? "deepseek")}/${dsRun?.effort ?? "high"}`, segs: measured, total: measuredTotal, note: "one real full-graph query" },
-    { label: "recommended mix · full shape", segs: mixRows.map((r) => ({ node: r.node, label: r.node, usd: r.perQueryUSD, calls: r.calls })), total: mixEstimateUSD, note: `≈ ${ratio.toFixed(2)}× the baseline` },
+    {
+      label: `measured · ${MODEL_SHORT(dsRun?.model ?? "deepseek")}/${dsRun?.effort ?? "high"}`,
+      segs: measured,
+      total: measuredTotal,
+      note: "one real full-graph query",
+    },
+    {
+      label: "recommended mix · full shape",
+      segs: mixRows.map((r) => ({
+        node: r.node,
+        label: r.node,
+        usd: r.perQueryUSD,
+        calls: r.calls,
+      })),
+      total: mixEstimateUSD,
+      note: `≈ ${ratio.toFixed(2)}× the baseline`,
+    },
   ];
   const max = Math.max(...rowsData.map((r) => r.total)) * 1.05;
   const sx = (v) => m.l + (v / (max || 1)) * iw;
@@ -439,7 +549,8 @@ function mixSplitChart() {
       body += `<rect x="${x.toFixed(1)}" y="${y}" width="${Math.max(1, w).toFixed(1)}" height="${barH}" fill="${nodeColor(s.node)}" opacity="0.9"><title>${esc(
         `${s.label}: ${usd(s.usd)} (${((s.usd / (row.total || 1)) * 100).toFixed(0)}%)\ncalls per query ${s.calls}`,
       )}</title></rect>`;
-      if (w > 46) body += `<text x="${(x + w / 2).toFixed(1)}" y="${y + barH / 2 + 4}" fill="#0d1117" font-size="10" font-weight="600" text-anchor="middle">${esc(SHORT_NODE[s.node] ?? s.node)}</text>`;
+      if (w > 46)
+        body += `<text x="${(x + w / 2).toFixed(1)}" y="${y + barH / 2 + 4}" fill="#0d1117" font-size="10" font-weight="600" text-anchor="middle">${esc(SHORT_NODE[s.node] ?? s.node)}</text>`;
       x += w;
     }
     body += `<text x="${m.l + iw + 10}" y="${y + barH / 2 + 4}" fill="${INK}" font-size="11.5" font-weight="600">${usd(row.total)}</text>`;
@@ -454,8 +565,15 @@ function mixSplitChart() {
   }
   body += `<line x1="${m.l}" x2="${m.l + iw}" y1="${axisY}" y2="${axisY}" stroke="${MUTED}" opacity="0.6"/>`;
   body += `<text x="${m.l}" y="${axisY + 30}" fill="${MUTED}" font-size="10">USD per query</text>`;
-  body += legend([...new Set(mixRows.map((r) => r.node))].map((n) => ({ label: SHORT_NODE[n] ?? n, color: nodeColor(n) })), m.l, H - 8);
-  return svgOpen(W, H) + body + `</svg>`;
+  body += legend(
+    [...new Set(mixRows.map((r) => r.node))].map((n) => ({
+      label: SHORT_NODE[n] ?? n,
+      color: nodeColor(n),
+    })),
+    m.l,
+    H - 8,
+  );
+  return `${svgOpen(W, H) + body}</svg>`;
 }
 
 /* ── tables ─────────────────────────────────────────────────────────────── */
@@ -469,7 +587,7 @@ function winnersTable() {
     const tre = c?.reasoning != null ? Math.round(c.reasoning / c.n) : null;
     html += `<tr><td><span class="dot" style="background:${nodeColor(node)}"></span>${esc(node)}</td><td>${esc(MODEL_SHORT(w.model))} · ${esc(w.effort)}</td><td>${w.quality.toFixed(3)}</td><td class="${w.validity >= 0.9 ? "good" : "warn"}">${pct(w.validity)}</td><td>${usd(w.costPerCaseUSD)}</td><td class="small">${num(tin)} / ${num(tout)} / ${num(tre)}</td><td>${((w.p50ms ?? 0) / 1000).toFixed(1)} s</td><td class="small wrap" style="min-width:250px">${esc(w.rule)}</td></tr>`;
   }
-  return html + `</tbody></table>`;
+  return `${html}</tbody></table>`;
 }
 
 function mixTable() {
@@ -478,17 +596,21 @@ function mixTable() {
     html += `<tr><td><span class="dot" style="background:${nodeColor(r.node)}"></span>${esc(r.node)}</td><td>${esc(MODEL_SHORT(r.model))} · ${esc(r.effort)}</td><td>${r.quality.toFixed(3)}</td><td class="${r.validity >= 0.9 ? "good" : "warn"}">${pct(r.validity)}</td><td>${usd(r.costPerCaseUSD)}</td><td>×${r.calls}</td><td>${usd(r.perQueryUSD)}</td><td class="small">${((r.perQueryUSD / mixEstimateUSD) * 100).toFixed(0)}%</td></tr>`;
   }
   html += `<tr class="total"><td colspan="6">estimated cost per full graph query</td><td>${usd(mixEstimateUSD)}</td><td class="small">100%</td></tr>`;
-  return html + `</tbody></table>`;
+  return `${html}</tbody></table>`;
 }
 
 function multipliersTable() {
-  if (!runs.length) return `<p class="muted">No graph runs yet — run <code>npx tsx experiments/graph-probe.ts</code>.</p>`;
-  const invoked = [...new Set(runs.flatMap((r) => Object.keys(r.nodeInvocations ?? {})))].filter((n) => !["supervisor", "finish"].includes(n));
+  if (!runs.length)
+    return `<p class="muted">No graph runs yet — run <code>npx tsx experiments/graph-probe.ts</code>.</p>`;
+  const invoked = [...new Set(runs.flatMap((r) => Object.keys(r.nodeInvocations ?? {})))].filter(
+    (n) => !["supervisor", "finish"].includes(n),
+  );
   let html = `<table><thead><tr><th>node</th><th>mode used in estimate</th>${runs.map((r) => `<th>${esc(r.config)} · ${esc(r.mode ?? "—")}</th>`).join("")}<th>observed range</th></tr></thead><tbody>`;
   for (const n of invoked) {
     const mapped = NODE_ALIAS[n] ?? n;
     const vals = runs.map((r) => r.nodeInvocations?.[n] ?? 0);
-    const lo = Math.min(...vals), hi = Math.max(...vals);
+    const lo = Math.min(...vals),
+      hi = Math.max(...vals);
     html += `<tr><td><span class="dot" style="background:${nodeColor(mapped)}"></span>${esc(mapped)}${mapped === n ? "" : ` <span class="small">(${esc(n)})</span>`}</td><td class="num">×${multipliers[mapped] ?? 1}</td>${vals.map((v) => `<td class="num">${v}</td>`).join("")}<td class="muted num">${lo === hi ? `${lo} per query` : `${lo}–${hi} per query`}</td></tr>`;
   }
   html += `</tbody></table>`;
@@ -505,7 +627,7 @@ function graphTable() {
       .join(", ");
     html += `<tr><td>${esc(r.config)}</td><td>${esc(MODEL_SHORT(r.model ?? ""))} · ${esc(r.effort ?? "")}</td><td>${esc(r.mode ?? "—")}</td><td class="${r.verificationStatus === "verified" ? "good" : r.ok ? "" : "bad"}">${esc(r.verificationStatus ?? (r.ok ? "—" : "failed"))}</td><td class="small wrap" style="min-width:190px">${esc(calls)}</td><td class="small num">${num(r.tokensIn)} / ${num(r.tokensOut)} / ${num(r.reasoning)}</td><td class="num">${usd(r.costUSD)}</td><td class="num">${((r.wallMs ?? 0) / 1000).toFixed(1)} s</td></tr>`;
   }
-  return html + `</tbody></table>`;
+  return `${html}</tbody></table>`;
 }
 
 /* ── page ───────────────────────────────────────────────────────────────── */
@@ -657,13 +779,30 @@ mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, html);
 
 /* ── validation ─────────────────────────────────────────────────────────── */
-const VOID = new Set(["meta", "link", "br", "hr", "img", "input", "source", "area", "base", "col", "embed", "param", "track", "wbr"]);
+const VOID = new Set([
+  "meta",
+  "link",
+  "br",
+  "hr",
+  "img",
+  "input",
+  "source",
+  "area",
+  "base",
+  "col",
+  "embed",
+  "param",
+  "track",
+  "wbr",
+]);
 const problems = [];
 
 function checkBalance(doc, label) {
   const re = /<(\/?)([a-zA-Z][\w:.-]*)((?:"[^"]*"|'[^']*'|[^>"'])*?)(\/?)>/g;
   const stack = [];
-  let m, count = 0;
+  let m;
+  let count = 0;
+  // biome-ignore lint/suspicious/noAssignInExpressions: idiomatic regex iteration
   while ((m = re.exec(doc))) {
     const [, close, name, , self] = m;
     const tag = name.toLowerCase();
@@ -687,7 +826,8 @@ svgs.forEach((svg, i) => {
   if (nested < 4) problems.push(`svg[${i}]: suspiciously few tags (${nested})`);
   if (hasXmllint) {
     const r = spawnSync("xmllint", ["--noout", "-"], { input: svg, encoding: "utf8" });
-    if (r.status !== 0) problems.push(`svg[${i}]: xmllint — ${(r.stderr || "").trim().split("\n")[0]}`);
+    if (r.status !== 0)
+      problems.push(`svg[${i}]: xmllint — ${(r.stderr || "").trim().split("\n")[0]}`);
   }
 });
 
@@ -700,8 +840,11 @@ const external = [
   [/\b(?:src|href)\s*=\s*["'](?:https?:)?\/\//i, "src/href to a URL"],
 ];
 for (const [re, name] of external) if (re.test(html)) problems.push(`external reference: ${name}`);
-const bare = (html.match(/https?:\/\/[^\s"'<>]+/g) ?? []).filter((u) => !u.startsWith("http://www.w3.org/"));
-if (bare.length) problems.push(`absolute URLs in document: ${[...new Set(bare)].slice(0, 3).join(", ")}`);
+const bare = (html.match(/https?:\/\/[^\s"'<>]+/g) ?? []).filter(
+  (u) => !u.startsWith("http://www.w3.org/"),
+);
+if (bare.length)
+  problems.push(`absolute URLs in document: ${[...new Set(bare)].slice(0, 3).join(", ")}`);
 
 if (problems.length) {
   console.error(`FAIL ${OUT}`);
@@ -709,7 +852,15 @@ if (problems.length) {
   process.exit(1);
 }
 
-console.log(`${OUT} (${(html.length / 1024).toFixed(1)} KB, source ${SOURCE}, ${cells.length} cells, ${svgs.length} svg, ${tagCount} tags)`);
-console.log(`mix $${mixEstimateUSD.toFixed(5)}/query vs DS-high $${dsBaselineUSD.toFixed(5)} → ${ratio.toFixed(3)}×; isolation ${isolationRatio ?? "—"}${graphShapeUSD ? `; graph-shape $${graphShapeUSD.toFixed(5)} (${(graphShapeUSD / dsBaselineUSD).toFixed(3)}×)` : ""}`);
-console.log(`winners ${nodes.map((n) => `${n}=${MODEL_SHORT(winners[n].model)}/${winners[n].effort}`).join(", ")}`);
-console.log(`validated: ${svgs.length} svg well-formed (${hasXmllint ? "xmllint" : "stack"}), tags balanced, no external refs`);
+console.log(
+  `${OUT} (${(html.length / 1024).toFixed(1)} KB, source ${SOURCE}, ${cells.length} cells, ${svgs.length} svg, ${tagCount} tags)`,
+);
+console.log(
+  `mix $${mixEstimateUSD.toFixed(5)}/query vs DS-high $${dsBaselineUSD.toFixed(5)} → ${ratio.toFixed(3)}×; isolation ${isolationRatio ?? "—"}${graphShapeUSD ? `; graph-shape $${graphShapeUSD.toFixed(5)} (${(graphShapeUSD / dsBaselineUSD).toFixed(3)}×)` : ""}`,
+);
+console.log(
+  `winners ${nodes.map((n) => `${n}=${MODEL_SHORT(winners[n].model)}/${winners[n].effort}`).join(", ")}`,
+);
+console.log(
+  `validated: ${svgs.length} svg well-formed (${hasXmllint ? "xmllint" : "stack"}), tags balanced, no external refs`,
+);

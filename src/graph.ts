@@ -1,28 +1,28 @@
-import { StateGraph, END, START } from "@langchain/langgraph";
+import fs from "node:fs";
+import path from "node:path";
+import { END, START, StateGraph } from "@langchain/langgraph";
 import { ToolNode, toolsCondition } from "@langchain/langgraph/prebuilt";
 import { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
-import fs from "fs";
-import path from "path";
-import { AgentStateAnnotation, NODES } from "./state";
+import { demoTools, isDemo } from "./lib/demo";
 import {
-  researchAgent,
   analystAgent,
+  factCheckerAgent,
+  finishAgent,
+  researchAgent,
+  researchAssessor,
   supervisor,
   writerAgent,
-  factCheckerAgent,
-  researchAssessor,
-  finishAgent,
 } from "./nodes";
-import { webSearch } from "./tools/webSearch";
+import { AgentStateAnnotation, NODES } from "./state";
 import { queryMemoryTool } from "./tools/queryMemory";
-import { saveMemoryTool } from "./tools/saveMemory";
 import { evaluateRAGTool } from "./tools/ragasEvaluation";
-import { demoTools, isDemo } from "./lib/demo";
+import { saveMemoryTool } from "./tools/saveMemory";
+import { webSearch } from "./tools/webSearch";
 
 // Initialize the tool node with our search, memory, and evaluation tools.
 // DEMO_MODE=1 swaps in canned results so `yarn demo` needs no keys.
 const toolNode = new ToolNode(
-  isDemo() ? demoTools : [webSearch, queryMemoryTool, saveMemoryTool, evaluateRAGTool]
+  isDemo() ? demoTools : [webSearch, queryMemoryTool, saveMemoryTool, evaluateRAGTool],
 );
 
 // Retry policy for LLM nodes (handles rate limits, transient errors)
@@ -57,29 +57,21 @@ export const workflow = new StateGraph(AgentStateAnnotation)
   .addEdge(START, NODES.SUPERVISOR)
 
   // Supervisor decides what to do next
-  .addConditionalEdges(
-    NODES.SUPERVISOR,
-    (state) => state.nextAgent,
-    {
-      [NODES.RESEARCHER]: NODES.RESEARCHER,
-      [NODES.ANALYST]: NODES.ANALYST,
-      [NODES.FACT_CHECKER]: NODES.FACT_CHECKER,
-      [NODES.WRITER]: NODES.WRITER,
-      [NODES.ASSESSOR]: NODES.ASSESSOR,
-      // FINISH is not a bare exit: it goes through the node that asserts a report.
-      FINISH: NODES.FINISH,
-    }
-  )
+  .addConditionalEdges(NODES.SUPERVISOR, (state) => state.nextAgent, {
+    [NODES.RESEARCHER]: NODES.RESEARCHER,
+    [NODES.ANALYST]: NODES.ANALYST,
+    [NODES.FACT_CHECKER]: NODES.FACT_CHECKER,
+    [NODES.WRITER]: NODES.WRITER,
+    [NODES.ASSESSOR]: NODES.ASSESSOR,
+    // FINISH is not a bare exit: it goes through the node that asserts a report.
+    FINISH: NODES.FINISH,
+  })
 
   // Researcher tool loop
-  .addConditionalEdges(
-    NODES.RESEARCHER,
-    toolsCondition,
-    {
-      [NODES.TOOLS]: NODES.TOOLS,
-      [END]: NODES.SUPERVISOR // Returns to supervisor if no tools are called
-    }
-  )
+  .addConditionalEdges(NODES.RESEARCHER, toolsCondition, {
+    [NODES.TOOLS]: NODES.TOOLS,
+    [END]: NODES.SUPERVISOR, // Returns to supervisor if no tools are called
+  })
   .addEdge(NODES.TOOLS, NODES.RESEARCHER)
 
   // Linear flow back to supervisor
@@ -94,7 +86,8 @@ export const workflow = new StateGraph(AgentStateAnnotation)
 // inject their own checkpointer, so opt out there with CHECKPOINTER=memory.
 function buildCheckpointer() {
   if (process.env.CHECKPOINTER === "memory") return undefined;
-  const dbPath = process.env.CHECKPOINT_DB_PATH ?? path.join(process.cwd(), "data", "checkpoints.sqlite");
+  const dbPath =
+    process.env.CHECKPOINT_DB_PATH ?? path.join(process.cwd(), "data", "checkpoints.sqlite");
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
   return SqliteSaver.fromConnString(dbPath);
 }

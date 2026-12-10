@@ -8,15 +8,16 @@
  * What it proves: the graph compiles with every name in `NODES`, a full invoke
  * terminates with a non-empty report, and the step count stays bounded.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { HumanMessage } from '@langchain/core/messages';
-import { NODES } from './state';
-import { app, workflow } from './graph';
+
+import { HumanMessage } from "@langchain/core/messages";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { app, workflow } from "./graph";
+import { NODES } from "./state";
 
 // vi.hoisted runs before any import, so ./graph sees memory-only persistence
 // when buildCheckpointer() reads it at module load.
 vi.hoisted(() => {
-  process.env.CHECKPOINTER = 'memory';
+  process.env.CHECKPOINTER = "memory";
 });
 
 const h = vi.hoisted(() => {
@@ -26,26 +27,26 @@ const h = vi.hoisted(() => {
     invoke: async () => `${name}: smoke-test result`,
   });
   return {
-    assessorMode: 'direct' as 'direct' | 'full',
+    assessorMode: "direct" as "direct" | "full",
     researchCalls: 0,
     fakeTool,
   };
 });
 
-vi.mock('./tools/webSearch', () => ({ webSearch: h.fakeTool('web_search') }));
-vi.mock('./tools/queryMemory', () => ({ queryMemoryTool: h.fakeTool('query_memory') }));
-vi.mock('./tools/saveMemory', () => ({ saveMemoryTool: h.fakeTool('save_to_memory') }));
-vi.mock('./tools/ragasEvaluation', () => ({ evaluateRAGTool: h.fakeTool('ragas_evaluation') }));
+vi.mock("./tools/webSearch", () => ({ webSearch: h.fakeTool("web_search") }));
+vi.mock("./tools/queryMemory", () => ({ queryMemoryTool: h.fakeTool("query_memory") }));
+vi.mock("./tools/saveMemory", () => ({ saveMemoryTool: h.fakeTool("save_to_memory") }));
+vi.mock("./tools/ragasEvaluation", () => ({ evaluateRAGTool: h.fakeTool("ragas_evaluation") }));
 
-vi.mock('./llm', async () => {
-  const { AIMessage } = await import('@langchain/core/messages');
+vi.mock("./llm", async () => {
+  const { AIMessage } = await import("@langchain/core/messages");
 
   const structured: Record<string, () => unknown> = {
-    researchAssessor: () => ({ mode: h.assessorMode, reasoning: 'smoke test' }),
+    researchAssessor: () => ({ mode: h.assessorMode, reasoning: "smoke test" }),
     analystAgent: () => ({
-      title: 'Smoke summary',
-      mainInsights: ['insight'],
-      conclusions: 'concluded',
+      title: "Smoke summary",
+      mainInsights: ["insight"],
+      conclusions: "concluded",
     }),
     factCheckerAgent: () => ({ verified: true, failedClaims: [] }),
   };
@@ -61,8 +62,8 @@ vi.mock('./llm', async () => {
         // One tool round for the researcher so researchData gets populated.
         if (node === NODES.RESEARCHER && ++h.researchCalls === 1) {
           return new AIMessage({
-            content: '',
-            tool_calls: [{ name: 'web_search', args: { query: 'smoke' }, id: 'call_1' }],
+            content: "",
+            tool_calls: [{ name: "web_search", args: { query: "smoke" }, id: "call_1" }],
           });
         }
         return new AIMessage(`fake output from ${node}`);
@@ -76,47 +77,47 @@ vi.mock('./llm', async () => {
       if (!clients.has(node)) clients.set(node, make(node));
       return clients.get(node);
     },
-    llm: make('default'),
+    llm: make("default"),
   };
 });
 
 beforeEach(() => {
-  h.assessorMode = 'direct';
+  h.assessorMode = "direct";
   h.researchCalls = 0;
 });
 
 const invoke = (question: string) =>
   app.invoke(
     { messages: [new HumanMessage(question)], userInput: question },
-    { configurable: { thread_id: 'test' }, recursionLimit: 20 }
+    { configurable: { thread_id: "test" }, recursionLimit: 20 },
   );
 
-describe('compiled graph smoke test', () => {
-  it('compiles with exactly the nodes declared in state.ts', () => {
+describe("compiled graph smoke test", () => {
+  it("compiles with exactly the nodes declared in state.ts", () => {
     expect(workflow).toBeDefined();
     const names = Object.keys(app.getGraph().nodes);
     for (const node of Object.values(NODES)) expect(names).toContain(node);
     for (const name of names) {
-      if (name.startsWith('__')) continue; // __start__ / __end__
+      if (name.startsWith("__")) continue; // __start__ / __end__
       expect(Object.values(NODES) as string[]).toContain(name);
     }
   });
 
-  it('runs the direct path and returns a non-empty report', async () => {
-    const result = await invoke('What is a checkpointer?');
+  it("runs the direct path and returns a non-empty report", async () => {
+    const result = await invoke("What is a checkpointer?");
 
     expect(result.finalReport?.trim().length ?? 0).toBeGreaterThan(0);
-    expect(result.verificationStatus).toBe('skipped');
+    expect(result.verificationStatus).toBe("skipped");
     expect(result.messages.length).toBeLessThanOrEqual(20); // step bound proxy
   });
 
-  it('runs the full path through analyst and fact-checker within the step bound', async () => {
-    h.assessorMode = 'full';
-    const result = await invoke('Compare checkpointers and reducers.');
+  it("runs the full path through analyst and fact-checker within the step bound", async () => {
+    h.assessorMode = "full";
+    const result = await invoke("Compare checkpointers and reducers.");
 
-    expect(result.synthesis?.title).toBe('Smoke summary');
+    expect(result.synthesis?.title).toBe("Smoke summary");
     expect(result.finalReport?.trim().length ?? 0).toBeGreaterThan(0);
-    expect(result.verificationStatus).toBe('verified');
+    expect(result.verificationStatus).toBe("verified");
     expect(result.messages.length).toBeLessThanOrEqual(20);
   });
 });

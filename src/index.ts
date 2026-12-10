@@ -42,17 +42,13 @@ async function main() {
     // Stream the run to see progress
     console.log("🚀 Starting agent execution...\n");
 
-    const streamResponse = client.runs.stream(
-      thread.thread_id,
-      assistantId,
-      {
-        input: {
-          ...(userInput ? { userInput } : {}),
-          messages: [],
-        },
-        streamMode: "updates",
-      }
-    );
+    const streamResponse = client.runs.stream(thread.thread_id, assistantId, {
+      input: {
+        ...(userInput ? { userInput } : {}),
+        messages: [],
+      },
+      streamMode: "updates",
+    });
 
     // Process the stream
     for await (const chunk of streamResponse) {
@@ -87,7 +83,7 @@ async function main() {
       const hasToolCalls = msg.tool_calls && msg.tool_calls.length > 0;
 
       if (isToolMessage) {
-        const content = typeof msg.content === 'string' ? msg.content : JSON.stringify(msg.content);
+        const content = typeof msg.content === "string" ? msg.content : JSON.stringify(msg.content);
         console.log(`[Tool Response] ${content.slice(0, 150)}...`);
       } else if (hasToolCalls) {
         msg.tool_calls.forEach((tc: any) => {

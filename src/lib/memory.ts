@@ -1,8 +1,8 @@
-import { connect, type Connection, type Table } from "@lancedb/lancedb";
-import { OpenAIEmbeddings } from "@langchain/openai";
+import fs from "node:fs";
+import path from "node:path";
+import { type Connection, connect, type Table } from "@lancedb/lancedb";
 import { Document } from "@langchain/core/documents";
-import path from "path";
-import fs from "fs";
+import { OpenAIEmbeddings } from "@langchain/openai";
 import { getEmbeddingsConfig } from "../config";
 
 // Embeddings endpoint comes from EMBEDDINGS_BASE_URL / EMBEDDINGS_API_KEY /
@@ -90,11 +90,7 @@ export class MemoryStore {
     if (!table) return [];
 
     const vector = await embeddings.embedQuery(query);
-    const rows = await table
-      .vectorSearch(vector)
-      .distanceType(DISTANCE)
-      .limit(k)
-      .toArray();
+    const rows = await table.vectorSearch(vector).distanceType(DISTANCE).limit(k).toArray();
 
     return rows.map((row) => {
       const { vector: _vector, _distance, ...metadata } = row;
