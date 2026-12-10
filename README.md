@@ -12,7 +12,7 @@ routing, and a reproducible quality/cost matrix scored by a deterministic grader
 LLM judge.
 
 ```bash
-yarn demo      # the real graph, scripted model + canned tools, no keys, ~2 s
+yarn demo      # the real graph, scripted model + canned tools, no keys
 ```
 
 ```
@@ -21,7 +21,7 @@ yarn demo      # the real graph, scripted model + canned tools, no keys, ~2 s
 3. tools            —
 ...
 18. finish           —
-verification=verified · 18 node updates
+verification=verified · writer attempts 1 · researcher attempts 1 · 18 node updates
 ```
 
 Then read: [Architecture](#architecture) · [Measured results](#measured-results) ·
@@ -110,8 +110,8 @@ p50 is the median node-call wall time, not a pipeline number.
 per-node cost split.*
 
 Fixture suites carry independently authored ground truth and are scored by a deterministic grader:
-no LLM judge, no network. The final matrix is 45 cells (9 model/effort combinations × 5 nodes ×
-3 independent reps) at $0.7863 total list cost.
+no LLM judge, no network. The final matrix is 45 cells (9 model/effort combinations × 5 nodes),
+each run 3 times — 135 runs — at $0.7863 total list cost.
 
 | node | best cell | quality | validity | cost $ |
 |---|---|---|---|---|
@@ -153,7 +153,7 @@ Source for all four: [`experiments/README.md`](./experiments/README.md).
 
 **Input:** `"What is LangGraph and how does it differ from LangChain?"`
 
-**Agent trace:**
+**Agent trace** (illustrative — shapes, not counts):
 ```
 [supervisor]  → routes to researchAgent
 [research]    → web_search("LangGraph vs LangChain") via Tavily
@@ -260,13 +260,18 @@ yarn exp:verify          # re-derives every README figure from the committed mat
 yarn test:integration    # RAGAS end-to-end (RAGAS_E2E=1, real APIs + Python venv)
 ```
 
-`yarn test` type-checks nothing — it runs the LanceDB memory store test; the
-RAGAS suite is skipped unless `RAGAS_E2E=1`, and that path needs a live
-provider plus `.venv` — see [`ragas/README.md`](ragas/README.md).
+`yarn test` runs 64 unit tests in 11 files with no network: the supervisor routing table, a
+compiled-graph smoke test (direct and full path), the Tavily error and cache mapping, the LanceDB
+store and the RAGAS adapter. The 4 RAGAS end-to-end tests are skipped unless `RAGAS_E2E=1`, and
+that path needs a live provider plus `.venv` — see [`ragas/README.md`](ragas/README.md).
 
 CI runs `yarn lint`, `yarn tsc --noEmit`, `yarn test`, `yarn demo` (the real graph on the scripted
 model) and `yarn exp:verify`, so the numbers in this README are asserted on every push rather than
 trusted.
+
+`yarn exp:verify` also warns when the harness has drifted from the matrix; editing the grader
+cannot change a result that was already scored. The hard gate is the fixture hashes and every
+figure quoted here — a changed fixture fails the check.
 
 ## Project Structure
 

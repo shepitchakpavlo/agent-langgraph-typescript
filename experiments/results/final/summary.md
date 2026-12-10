@@ -1,6 +1,6 @@
 # Final matrix v2 — 4 cheap models × effort × 5 nodes × 3 reps
 
-Cells: 45 (9 model-effort combos × 5 nodes × 3 reps). Total list-cost: $0.7863. Grader: deterministic (`experiments/grade.ts`), no judge, no network.
+Cells: 45 (9 model-effort combos × 5 nodes), each run 3 times — 135 runs. Total list-cost: $0.7863. Grader: deterministic (`experiments/grade.ts`), no judge, no network.
 
 Quality = weighted ground-truth coverage (per-case mean). Validity = share of cases structurally usable and asserting nothing forbidden. Mean ± sd is **across the 3 independent reps** (one process each); p50/p95 are means of the per-rep case percentiles. `q/$` = quality per dollar of suite cost.
 
