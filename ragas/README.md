@@ -50,7 +50,8 @@ echo '{"model":"…","metrics":["faithfulness"],"samples":[…]}` | .venv/bin/py
 ```
 
 Full evaluation over the 40-sample dataset: `yarn eval`; E2E tests: `yarn test:integration`
-(opt-in via `RAGAS_E2E=1`).
+(opt-in via `RAGAS_E2E=1`). The last committed run (40/40, overall 0.524) is in
+[`../docs/eval/ragas-2026-12-10.json`](../docs/eval/ragas-2026-12-10.json).
 
 If `yarn eval` dies with a Python traceback about `pydantic_core` (`ImportError: cannot
 import name 'ArgsKwargs'`), an unrelated `PYTHONPATH` is shadowing the venv's packages —

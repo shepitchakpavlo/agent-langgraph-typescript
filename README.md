@@ -152,6 +152,31 @@ Harness, metric definitions and fixtures: [`experiments/README.md`](./experiment
 
 Source for all four: [`experiments/README.md`](./experiments/README.md).
 
+## Retrieval quality (RAGAS)
+
+The matrix above scores model choice. This scores the whole pipeline on 40 independently authored
+questions, against hand-written reference answers, with a live provider
+(`env -u PYTHONPATH yarn eval`):
+
+| metric | score | |
+|---|---|---|
+| faithfulness | 0.683 | ⚠️ |
+| answer_relevancy | 0.630 | ⚠️ |
+| context_precision | 0.571 | ⚠️ |
+| context_recall | 0.210 | ❌ |
+| **overall** | **0.524** | |
+
+40/40 runs produced an answer (30 verified, 7 skipped by the `direct` path, 3 unverified), mean
+graph latency 32.2 s. The honest reading: **the answers are mostly supported by the retrieved
+context, but the retrieval misses required facts** — recall 0.21 says roughly four in five
+reference facts never make it into the context window. `web_search` takes Tavily's top results
+and `query_memory` returns a fixed top-k, and nothing reranks or iterates on a gap. That is the
+next real improvement, not a model swap.
+
+Raw per-sample scores, including every question, answer and retrieved context:
+[`docs/eval/ragas-2026-12-10.json`](docs/eval/ragas-2026-12-10.json). Regenerate with `yarn eval`
+(needs the live provider, `.venv` and Python deps from [`ragas/README.md`](ragas/README.md)).
+
 ## Example Output
 
 **Input:** `"What is LangGraph and how does it differ from LangChain?"`
