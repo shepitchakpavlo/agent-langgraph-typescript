@@ -104,7 +104,8 @@ executed: the report went through synthesis, was written once, and came back
 re-dispatched. Eighteen node executions, one writer attempt, one researcher attempt cycle,
 and a clean exit through `finish`.
 
-A note on the step budget: the same question run at `recursionLimit: 20` exhausts the limit
-at the `finish` node (20 updates, ending `unverified` because the attempt caps cut the
-verification loop short). The run above uses 50, the project's own default in
-`GRAPH_CONFIG.recursionLimit`.
+A note on the step budget: `recursionLimit` is a hard stop. Running past it throws a
+`GraphRecursionError` — the graph does not get to finish, verified or otherwise. The run above
+uses 50, the project's `GRAPH_CONFIG.recursionLimit` default. `verificationStatus: unverified`
+comes from the attempt caps (`maxAttempts`), not from the step budget: the caps force a finish
+with whatever report exists.

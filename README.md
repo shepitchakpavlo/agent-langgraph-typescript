@@ -232,9 +232,10 @@ yarn build
 yarn start "what is LangGraph?"   # runs the compiled graph in this process — no dev server
 ```
 
-`yarn start` builds nothing and calls no remote API: it imports the compiled graph, streams
-`updates`, prints the trace and then the report, and exits non-zero if no report was produced.
-`DEMO_MODE=1 yarn start "..."` is the same path with the scripted model.
+`yarn start` builds nothing and needs no dev server or LangGraph SDK round-trip: it imports the
+compiled graph, streams `updates`, prints the trace and then the report, and exits non-zero if no
+report was produced. It still runs the real graph, so it calls the configured provider and Tavily
+unless `DEMO_MODE=1` swaps in the scripted model.
 
 ### Docker (no local toolchain):
 ```bash
