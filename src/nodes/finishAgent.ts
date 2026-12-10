@@ -1,3 +1,4 @@
+import { log } from "../lib/log";
 import { type AgentState, requireFinalReport } from "../state";
 
 /**
@@ -9,6 +10,6 @@ import { type AgentState, requireFinalReport } from "../state";
  */
 export async function finishAgent(state: AgentState): Promise<Partial<AgentState>> {
   const { report, verificationStatus } = requireFinalReport(state);
-  console.log(`[FINISH] report ${report.length} chars, verification=${verificationStatus}`);
+  log("FINISH", `report ${report.length} chars, verification=${verificationStatus}`);
   return {};
 }

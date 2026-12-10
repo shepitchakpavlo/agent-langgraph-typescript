@@ -1,5 +1,6 @@
 import { HumanMessage, SystemMessage } from "@langchain/core/messages";
 import { z } from "zod";
+import { log } from "../lib/log";
 import { invokeStructured } from "../lib/structuredOutput";
 import { truncate } from "../lib/truncate";
 import { getLlm } from "../llm";
@@ -46,7 +47,7 @@ export async function researchAssessor(state: AgentState): Promise<Partial<Agent
     { name: "assessment", label: "researchAssessor" },
   );
 
-  console.log(`[ASSESSOR] mode=${assessment.mode}: ${assessment.reasoning}`);
+  log("ASSESSOR", `mode=${assessment.mode}: ${assessment.reasoning}`);
 
   return {
     mode: assessment.mode,

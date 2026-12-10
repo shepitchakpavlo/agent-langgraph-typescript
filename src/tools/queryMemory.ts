@@ -1,4 +1,5 @@
 import { DynamicTool } from "@langchain/core/tools";
+import { log } from "../lib/log";
 import { getVectorStore } from "../lib/memory";
 import { retry } from "../lib/retry";
 
@@ -11,8 +12,9 @@ async function queryVectorStoreWithRetry(vectorStore: any, query: string) {
     initialDelay: 1000,
     backoffMultiplier: 2,
     onRetry: (attempt, error, delay) => {
-      console.log(
-        `[queryMemory] Retry attempt ${attempt}/2 after ${Math.round(delay)}ms due to:`,
+      log(
+        "queryMemory",
+        `Retry attempt ${attempt}/2 after ${Math.round(delay)}ms due to:`,
         error.message || error,
       );
     },
@@ -29,9 +31,7 @@ async function getVectorStoreWithRetry() {
     initialDelay: 1000,
     backoffMultiplier: 1.5,
     onRetry: (attempt, _error, delay) => {
-      console.log(
-        `[queryMemory] Vector store connection retry ${attempt}/2 after ${Math.round(delay)}ms`,
-      );
+      log("queryMemory", `Vector store connection retry ${attempt}/2 after ${Math.round(delay)}ms`);
     },
   });
   return vectorStore;

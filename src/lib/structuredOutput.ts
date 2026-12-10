@@ -1,6 +1,7 @@
 import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
 import type { BaseMessage } from "@langchain/core/messages";
 import type { z } from "zod";
+import { log } from "./log";
 import { retry } from "./retry";
 
 /**
@@ -37,8 +38,9 @@ export async function invokeStructured<T>(
       initialDelay: 500,
       backoffMultiplier: 2,
       onRetry: (attempt, error, delay) => {
-        console.log(
-          `[${label}] ${name} validation retry ${attempt}/${maxAttempts} after ${Math.round(delay)}ms due to:`,
+        log(
+          label,
+          `${name} validation retry ${attempt}/${maxAttempts} after ${Math.round(delay)}ms due to:`,
           error.message || error,
         );
       },

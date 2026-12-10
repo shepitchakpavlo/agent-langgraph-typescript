@@ -1,3 +1,4 @@
+import { log } from "../lib/log";
 import { type AgentState, NODES } from "../state";
 
 /**
@@ -17,8 +18,9 @@ export function supervisor(state: AgentState): Partial<AgentState> {
 
   /** Cap exhausted: ship what we have, but never claim it is clean. */
   const forcedFinish = (): Partial<AgentState> => {
-    console.log(
-      `[SUPERVISOR] Attempt caps hit (writer ${state.writerAttempts}/${state.maxAttempts}, ` +
+    log(
+      "SUPERVISOR",
+      `Attempt caps hit (writer ${state.writerAttempts}/${state.maxAttempts}, ` +
         `researcher ${state.researcherAttempts}/${state.maxAttempts}). Finishing unverified.`,
     );
     return { nextAgent: "FINISH", verificationStatus: "unverified" };

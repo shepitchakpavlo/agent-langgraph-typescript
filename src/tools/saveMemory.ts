@@ -1,5 +1,6 @@
 import { Document } from "@langchain/core/documents";
 import { DynamicTool } from "@langchain/core/tools";
+import { log } from "../lib/log";
 import { getVectorStore } from "../lib/memory";
 import { retry } from "../lib/retry";
 
@@ -12,9 +13,7 @@ async function getVectorStoreWithRetry() {
     initialDelay: 1000,
     backoffMultiplier: 1.5,
     onRetry: (attempt, _error, delay) => {
-      console.log(
-        `[saveMemory] Vector store connection retry ${attempt}/2 after ${Math.round(delay)}ms`,
-      );
+      log("saveMemory", `Vector store connection retry ${attempt}/2 after ${Math.round(delay)}ms`);
     },
   });
   return vectorStore;
@@ -44,7 +43,7 @@ async function addDocumentsWithRetry(vectorStore: any, docs: Document[]) {
     initialDelay: 1000,
     backoffMultiplier: 1.5,
     onRetry: (attempt, _error, delay) => {
-      console.log(`[saveMemory] Document save retry ${attempt}/2 after ${Math.round(delay)}ms`);
+      log("saveMemory", `Document save retry ${attempt}/2 after ${Math.round(delay)}ms`);
     },
   });
 }

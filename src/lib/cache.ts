@@ -1,4 +1,5 @@
 import { InMemoryStore } from "@langchain/core/stores";
+import { debugLog } from "./log";
 
 /**
  * Result cache type for storing cached responses with timestamp and validation
@@ -108,12 +109,12 @@ export function withCache<T extends any[], R>(
     // Try to get cached value
     const cached = await cache.get(key);
     if (cached !== undefined) {
-      console.log(`[Cache hit] for ${key.slice(0, 50)}...`);
+      debugLog("cache", `hit for ${key.slice(0, 50)}...`);
       return cached;
     }
 
     // Cache miss - execute function
-    console.log(`[Cache miss] for ${key.slice(0, 50)}...`);
+    debugLog("cache", `miss for ${key.slice(0, 50)}...`);
     const result = await fn(...args);
 
     // Cache the result
