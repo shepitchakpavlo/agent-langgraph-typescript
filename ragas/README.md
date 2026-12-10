@@ -51,3 +51,7 @@ echo '{"model":"…","metrics":["faithfulness"],"samples":[…]}` | .venv/bin/py
 
 Full evaluation over the 40-sample dataset: `yarn eval`; E2E tests: `yarn test:integration`
 (opt-in via `RAGAS_E2E=1`).
+
+If `yarn eval` dies with a Python traceback about `pydantic_core` (`ImportError: cannot
+import name 'ArgsKwargs'`), an unrelated `PYTHONPATH` is shadowing the venv's packages —
+run it as `env -u PYTHONPATH yarn eval`.

@@ -113,10 +113,13 @@ function scoresOf(perSample: Record<string, number | null> | undefined): MetricS
 async function scoreRuns(
   runs: GraphRun[],
   adapter: RagasAdapter,
-): Promise<Map<number, MetricScores>> {
+): Promise<{ scored: Map<number, MetricScores>; failed: number[] }> {
   const scored = new Map<number, MetricScores>();
+  // Scoring failures are tracked apart from graph errors: a run whose answer
+  // was produced but never scored must not be reported as an error-free score.
+  const failed: number[] = [];
   const scorable = runs.filter((run) => !run.error);
-  if (scorable.length === 0) return scored;
+  if (scorable.length === 0) return { scored, failed };
 
   const toSample = (run: GraphRun): RagasSample => ({
     question: run.question,
@@ -134,7 +137,7 @@ async function scoreRuns(
     console.log(
       `📊 RAGAS scored ${scorable.length} sample(s) in one batch (${((Date.now() - start) / 1000).toFixed(1)}s)`,
     );
-    return scored;
+    return { scored, failed };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.warn(`⚠️  Batch evaluation failed (${message.substring(0, 120)}). Retrying per sample.`);
@@ -148,9 +151,10 @@ async function scoreRuns(
       const message = error instanceof Error ? error.message : String(error);
       console.error(`[${run.index + 1}] ❌ RAGAS failed: ${message.substring(0, 120)}`);
       scored.set(run.index, {});
+      failed.push(run.index);
     }
   }
-  return scored;
+  return { scored, failed };
 }
 
 async function runEvaluation() {
@@ -172,7 +176,7 @@ async function runEvaluation() {
 
   const startTime = Date.now();
   const runs = await runGraphs(dataset, concurrency);
-  const scored = await scoreRuns(runs, ragasAdapter);
+  const { scored, failed: scoringFailures } = await scoreRuns(runs, ragasAdapter);
   const totalTime = Date.now() - startTime;
 
   const results: EvaluationResult[] = runs.map((run) => ({
@@ -188,6 +192,9 @@ async function runEvaluation() {
   console.log("=".repeat(60));
   console.log(`✅ Successful: ${successCount}/${dataset.length}`);
   console.log(`❌ Errors: ${errorCount}/${dataset.length}`);
+  if (scoringFailures.length > 0) {
+    console.log(`⚠️  RAGAS scoring failed: ${scoringFailures.length}/${dataset.length} samples`);
+  }
 
   const byStatus = results.reduce<Record<string, number>>((acc, r) => {
     acc[r.verificationStatus] = (acc[r.verificationStatus] ?? 0) + 1;
@@ -240,7 +247,13 @@ async function runEvaluation() {
   }
 
   const scoredAvgs = Object.entries(metricAvgs).filter(([, v]) => v.count > 0);
-  if (scoredAvgs.length > 0) {
+  if (scoredAvgs.length === 0) {
+    console.log(
+      scoringFailures.length > 0
+        ? "   ❌ no sample was scored — every RAGAS call failed, so this run has graph outcomes only"
+        : "   ❌ no sample was scored",
+    );
+  } else {
     const overallScore =
       scoredAvgs.reduce((total, [, { sum, count }]) => total + sum / count, 0) / scoredAvgs.length;
     console.log(`\n🎯 Overall Score: ${overallScore.toFixed(4)}`);
