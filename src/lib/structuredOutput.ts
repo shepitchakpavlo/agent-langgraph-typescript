@@ -37,6 +37,13 @@ export async function invokeStructured<T>(
       maxAttempts,
       initialDelay: 500,
       backoffMultiplier: 2,
+      // The documented contract: validation failures retry. A schema error is a
+      // plain Error with no status, so the default policy (429/5xx only) would
+      // let it fail the node on the first try.
+      retryOn: (error) => {
+        const status = (error as { status?: number }).status;
+        return !status || status === 429 || status >= 500;
+      },
       onRetry: (attempt, error, delay) => {
         log(
           label,
