@@ -24,3 +24,8 @@ jobs:
       - run: yarn lint
       - run: yarn tsc --noEmit
       - run: yarn test
+      # The scripted run executes the real graph: supervisor table, tool loop,
+      # attempt caps and requireFinalReport — no provider, no keys.
+      - run: yarn demo "does the graph still end with a report?"
+      # Re-derives every figure the README quotes from the committed matrix.
+      - run: yarn exp:verify

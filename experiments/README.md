@@ -101,6 +101,17 @@ node experiments/report/make-report.mjs   # final/cells.json + graph runs → re
 HTML page with inline SVG (scatter + Pareto, effort slopes, per-node cost split). Cost model
 and caveats: `results/graph/cost-model.md`.
 
+## Verify the committed matrix
+
+```bash
+yarn exp:verify     # no network, no fixture runs
+```
+
+Re-derives every figure the README quotes — per-node best cells, the winner mix per the rule above,
+the suite total — from `results/final/cells.json`, and re-hashes `fixtures.sha256`. A changed
+fixture fails; a changed harness (`run-node.ts`, `grade.ts`, `prices.json`) only warns, because
+editing the grader cannot change a result already scored. CI runs it on every push.
+
 ## Grade
 
 ```bash
