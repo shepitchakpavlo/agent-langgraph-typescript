@@ -1,52 +1,63 @@
 import { DynamicTool } from "@langchain/core/tools";
-import { TavilySearch } from "@langchain/tavily";
 import { CacheWrapper, withCache } from "../lib/cache";
+import { log } from "../lib/log";
 import { retry } from "../lib/retry";
+
+/**
+ * Tavily search, called directly over HTTP.
+ *
+ * Rejected: `@langchain/tavily`'s `TavilySearch` wrapper — on a non-2xx it prints
+ * the raw `Response` object to stdout (`dist/utils.js`), which buried the graph
+ * trace whenever the key hit its quota. One POST plus an explicit status check
+ * keeps the failure a normal `Error` with `.status`, so `retry` can decide.
+ */
+
+const TAVILY_URL = "https://api.tavily.com/search";
+const TIMEOUT_MS = 20000;
 
 // Cache wrapper with 5-minute TTL for search results
 const searchCache = new CacheWrapper<CachedSearchResult>({ ttl: 300000 });
 
 type CachedSearchResult = {
   query: string;
-  results: any;
+  results: unknown;
   cached: boolean;
-  cacheTimestamp?: number;
 };
 
-// Raw search function (no caching)
 async function performSearch(query: string): Promise<CachedSearchResult> {
-  const searchTool = new TavilySearch({ maxResults: 5 });
-  const result = await searchTool._call({ query });
+  const apiKey = process.env.TAVILY_API_KEY?.trim();
+  if (!apiKey) throw new Error("TAVILY_API_KEY is not set");
 
-  // Check for Tavily API errors
-  if ("error" in result) {
-    throw new Error(`Search failed: ${result.error}`);
+  const response = await fetch(TAVILY_URL, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ api_key: apiKey, query, max_results: 5, search_depth: "basic" }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+
+  if (!response.ok) {
+    // Tavily's own message is the useful part; keep it short and on one line.
+    const body = (await response.text()).replace(/\s+/g, " ").slice(0, 200);
+    const error = new Error(`Tavily HTTP ${response.status}: ${body}`) as Error & {
+      status: number;
+    };
+    error.status = response.status;
+    throw error;
   }
 
-  return {
-    query,
-    results: result,
-    cached: false,
-  };
+  return { query, results: await response.json(), cached: false };
 }
 
-// Search with retry logic for transient errors
-async function performSearchWithRetry(query: string): Promise<CachedSearchResult> {
-  return retry(() => performSearch(query), {
+// 4xx is not retryable (`retry` reads .status), 5xx and timeouts are.
+const searchWithRetry = withCache(searchCache, (query: string) =>
+  retry(() => performSearch(query), {
     maxAttempts: 3,
     initialDelay: 1000,
-    backoffMultiplier: 2,
     onRetry: (attempt, error, delay) => {
-      console.log(
-        `[WebSearch] Retry attempt ${attempt}/3 after ${Math.round(delay)}ms due to:`,
-        error.message || error,
-      );
+      log("WebSearch", `Retry attempt ${attempt}/3 after ${Math.round(delay)}ms: ${error.message}`);
     },
-  });
-}
-
-// Wrap search function with caching and retry
-const searchWithCache = withCache(searchCache, performSearchWithRetry);
+  }),
+);
 
 // Helper to format cache age
 function formatAge(ms: number): string {
@@ -77,7 +88,7 @@ export const webSearch = new DynamicTool({
       const cachedResult = await searchCache.get(cacheKey);
       const isCacheHit = cachedResult !== undefined;
 
-      const result = await searchWithCache(query);
+      const result = await searchWithRetry(query);
 
       const response = {
         query: result.query,

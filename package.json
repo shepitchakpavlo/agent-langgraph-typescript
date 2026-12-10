@@ -17,7 +17,8 @@
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",
     "exp:run": "tsx experiments/run-node.ts",
-    "exp:grade": "tsx experiments/grade.ts"
+    "exp:grade": "tsx experiments/grade.ts",
+    "exp:verify": "tsx experiments/verify-matrix.ts"
   },
   "dependencies": {
     "@lancedb/lancedb": "^0.42.1",
@@ -26,7 +27,6 @@
     "@langchain/langgraph-checkpoint-sqlite": "^1.1.1",
     "@langchain/langgraph-sdk": "^1.17.0",
     "@langchain/openai": "^1.8.6",
-    "@langchain/tavily": "^1.2.1",
     "@types/react": "^19.3.3",
     "apache-arrow": "^21.2.0",
     "dotenv": "^18.0.10",

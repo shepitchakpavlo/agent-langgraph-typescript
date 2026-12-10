@@ -1251,17 +1251,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@langchain/tavily@npm:^1.2.1":
-  version: 1.2.1
-  resolution: "@langchain/tavily@npm:1.2.1"
-  dependencies:
-    zod: "npm:^4.6.6"
-  peerDependencies:
-    "@langchain/core": ^1.0.0
-  checksum: 10c0/c7828d92cf018329d47d433d1e45ab7cc4cec0da9cd420b12a66457613abb7caad97bfa1d47b0df1dcafec6d2d63768738464fb4fb44f7b83688d03803683cb0
-  languageName: node
-  linkType: hard
-
 "@napi-rs/wasm-runtime@npm:^1.1.1":
   version: 1.1.1
   resolution: "@napi-rs/wasm-runtime@npm:1.1.1"
@@ -2030,7 +2019,6 @@ __metadata:
     "@langchain/langgraph-cli": "npm:^1.9.0"
     "@langchain/langgraph-sdk": "npm:^1.17.0"
     "@langchain/openai": "npm:^1.8.6"
-    "@langchain/tavily": "npm:^1.2.1"
     "@types/node": "npm:^22"
     "@types/react": "npm:^19.3.3"
     apache-arrow: "npm:^21.2.0"
