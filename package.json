@@ -65,7 +65,9 @@
   },
   "resolutions": {
     "cross-spawn": "^7.1.2",
-    "tar": "^7.5.24"
+    "node-gyp": "^13.2.0",
+    "picomatch": "^4.0.7",
+    "tar": "^8.0.2"
   },
   "dependenciesMeta": {
     "typescript": {}

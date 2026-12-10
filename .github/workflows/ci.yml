@@ -21,6 +21,10 @@ jobs:
           node-version: 22
       - run: corepack enable
       - run: yarn install --immutable
+      # Full transitive production audit, high and above. The short command
+      # (direct deps only) said "No audit suggestions" while 28 high advisories
+      # sat in the tree; the gate must fail on those.
+      - run: yarn npm audit --environment production --all --recursive --severity high
       - run: yarn lint
       - run: yarn tsc --noEmit
       - run: yarn build:ui # the documented `yarn ui` binary must still bundle
