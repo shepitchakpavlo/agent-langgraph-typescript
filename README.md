@@ -15,6 +15,16 @@ The application uses **LangGraph** to orchestrate a research workflow:
 6.  **Research Assessor**: Decides whether the question needs the full pipeline or a direct answer.
 7.  **Finish**: Asserts a report exists before the graph exits.
 
+## Demo
+
+![yarn demo — the graph trace and the report](docs/demo.gif)
+
+`yarn demo` runs the real graph with no keys: `DEMO_MODE=1` swaps the model for a scripted
+client and the tools for canned results, so the supervisor table, the research tool loop, the
+attempt caps and `requireFinalReport` all execute (`src/lib/demo.ts`). The report text itself is
+canned — for a run against a live provider see [`docs/sample-run.md`](docs/sample-run.md).
+Re-record the GIF with `vhs docs/demo.tape`.
+
 ## Architecture
 
 ```mermaid
@@ -194,7 +204,7 @@ yarn start "what is LangGraph?"   # remote CLI client, needs `yarn dev` running
 ### Terminal UI (Ink):
 ```bash
 yarn build:ui
-yarn ui
+yarn ui "your question"
 ```
 
 ### Run RAGAS Evaluation:
