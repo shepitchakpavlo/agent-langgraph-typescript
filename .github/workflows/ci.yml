@@ -23,7 +23,7 @@ jobs:
       - run: yarn install --immutable
       - run: yarn lint
       - run: yarn tsc --noEmit
-      - run: yarn build:ui   # the documented `yarn ui` binary must still bundle
+      - run: yarn build:ui # the documented `yarn ui` binary must still bundle
       - run: yarn test
       # The scripted run executes the real graph: supervisor table, tool loop,
       # attempt caps and requireFinalReport — no provider, no keys.
