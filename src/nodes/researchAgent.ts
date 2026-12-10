@@ -1,5 +1,5 @@
 import { HumanMessage, SystemMessage } from "@langchain/core/messages";
-import { messageText } from "../lib/messageContent";
+import { collectResearch } from "../lib/researchData";
 import { getLlm } from "../llm";
 import type { AgentState } from "../state";
 import { queryMemoryTool } from "../tools/queryMemory";
@@ -49,14 +49,9 @@ export async function researchAgent(state: AgentState): Promise<Partial<AgentSta
   // However, the document says the Researcher "populates with search results".
   // Let's refine the logic to check if we have any ToolMessages in the state that aren't in researchData yet.
 
-  // Extract unique research data from tool calls in history
-  const researchSnippets = Array.from(
-    new Set(
-      state.messages
-        .filter((msg: any) => msg.type === "tool" || msg._getType?.() === "tool")
-        .map((msg: any) => messageText(msg.content)),
-    ),
-  );
+  // Extract unique research data from tool calls in history. Only evidence
+  // tools count — save_to_memory's success message is not research.
+  const researchSnippets = collectResearch(state.messages);
 
   // Only carry snippets not already in state: the reducer concatenates, so
   // re-sending the whole history would grow researchData quadratically.
