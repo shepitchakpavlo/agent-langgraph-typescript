@@ -1,6 +1,6 @@
 {
  "algorithm": "sha256",
- "root": "/Users/pshepitchak/.hermes/cache/scratch/matrix-v2",
+ "root": "scratch/matrix-v2 (local)",
  "files": {
   "experiments/fixtures/writer.json": {
    "sha256": "696ae2d60b6637a794dbacb9b5e3d8a4587f53159328a6ef44950c305b801a16",
@@ -35,5 +35,5 @@
    "bytes": 2903
   }
  },
- "note": "run-node.ts carries the experiment-only patch: 90 s call timeout + 2 retries on 429/5xx; prices.json gained the three non-DeepSeek models from experiments/recon/prices.json (models.dev opencode-go). Fixtures are byte-identical to the repo."
+ "note": "run-node.ts carries the experiment-only patch: 90 s call timeout + 2 retries on 429/5xx; prices.json gained the three non-DeepSeek models from models.dev (opencode-go). Fixtures are byte-identical to the repo."
 }
