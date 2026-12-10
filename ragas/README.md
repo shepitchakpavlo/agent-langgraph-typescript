@@ -49,5 +49,5 @@ Direct CLI run (JSON on stdin):
 echo '{"model":"…","metrics":["faithfulness"],"samples":[…]}` | .venv/bin/python3 ragas/evaluate.py
 ```
 
-Full evaluation over the 15-sample dataset: `yarn eval`; E2E tests: `yarn test:integration`
+Full evaluation over the 40-sample dataset: `yarn eval`; E2E tests: `yarn test:integration`
 (opt-in via `RAGAS_E2E=1`).

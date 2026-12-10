@@ -5,7 +5,7 @@ edited by hand: the node sequence is the `streamMode: "updates"` output, and the
 is the `finalReport` field of the final state, printed as returned.
 
 **Environment:** Node v22.23.1 · model `ocg/gpt-5.6-luna` for all five LLM nodes
-(`LLM_MODEL` default `ocg/deepseek-v4.1-flash` is overridden per node in `.env`) ·
+(`LLM_MODEL` fallback from `.env` is overridden per node) ·
 `verificationStatus: verified` · 33.7 s wall clock · `mode: full` · `recursionLimit: 50`.
 
 **Question:** *"Compare LangGraph's ToolNode with a hand-written tool-calling loop: what
