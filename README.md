@@ -209,7 +209,7 @@ no network) — and [`experiments/README.md`](./experiments/README.md) for the h
 
 ## Prerequisites
 
-- Node.js 20+
+- Node.js 22+ (Node 20 reached end-of-life in April 2026)
 - Yarn 4 (node-modules linker)
 - Any OpenAI-compatible API for chat (tool calling required) and embeddings
 - Tavily API key
@@ -224,7 +224,7 @@ Or nothing at all: `docker build -t langgraph-research .` then
    cd agent-langgraph-typescript
    ```
 
-2. Enable Yarn 4 and install dependencies (Node 20 does not ship it on `PATH`):
+2. Enable Yarn 4 and install dependencies (Node does not ship it on `PATH`):
    ```bash
    corepack enable
    yarn install

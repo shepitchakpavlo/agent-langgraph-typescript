@@ -48,7 +48,7 @@ yarn test:integration   # RAGAS end-to-end, opt-in (RAGAS_E2E=1; live provider +
 ```
 
 CI (`.github/workflows/ci.yml`) runs `yarn install --immutable`, `yarn lint`, `yarn tsc --noEmit`,
-`yarn test`, `yarn demo` and `yarn exp:verify` on Node 20 (`engines: >=20`).
+`yarn test`, `yarn demo` and `yarn exp:verify` on Node 22 (`engines: >=22`).
 
 ## Architecture and Workflow
 The workflow is defined in `src/graph.ts` using a `StateGraph`.
