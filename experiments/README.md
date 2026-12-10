@@ -8,11 +8,14 @@ supervisor, no Tavily, no RAGAS.
 experiments/
   run-node.ts      CLI: run one cell, one JSONL line per case
   grade.ts         deterministic grader → results/sweep.json + sweep.md
+  graph-probe.ts   full-graph probe, 3 configs → results/graph/runs.json
   prices.json      $/1M tokens (models.dev, cross-checked with OpenRouter)
   fixtures/        writer · analyst · assessor · factChecker · researchAgent
                    (+ independent ground truth inside each fixture)
-  runs/            *.jsonl cells (git-ignored by convention, safe to delete)
-  results/         sweep.json, sweep.md
+  runs/            *.jsonl cells — git-ignored local scratch
+  results/final/   the committed matrix: cells, summary.md, analysis
+  results/graph/   the committed cost model of a real graph run
+  report/          make-report.mjs → report.html + report.png
 ```
 
 ## Run a cell
@@ -89,7 +92,7 @@ local echo server: the body carries `reasoning_effort` plus every `LLM_EXTRA_BOD
 
 ```bash
 npx tsx experiments/graph-probe.ts        # 3 configs, one fresh process each → results/graph/runs.json
-node experiments/report/make-report.mjs   # final/cells.json (matrix-v1 fallback) + graph runs → report/report.html
+node experiments/report/make-report.mjs   # final/cells.json + graph runs → report/report.html
 ```
 
 `graph-probe.ts` runs the real graph on test-dataset question #3 (ReAct) with
@@ -151,20 +154,11 @@ Numbers absent from the research are still *reported* as `invented` for inspecti
 a case by default: legitimate derivations (`"peak hours double"` → `$0.30`) would otherwise be
 punished. Hard numeric gates are the fixture's declared `forbiddenNumbers`.
 
-## Current findings (2026-12-07, ocg/deepseek-v4.1-flash)
+## Current findings
 
-Calibration after hardening: 9 cells, 94 cases, $0.056.
-
-| node | effort | n | validity | quality | variance |
-|---|---|---|---|---|---|
-| writer | low | 14 | 100% | 1.00 | 0.000 |
-| writer | high | 14 | 86% | 0.90 | 0.050 |
-| analyst | low | 11 | 64% | 0.84 | 0.071 |
-| analyst | high | 11 | 64% | 0.86 | 0.046 |
-| factChecker | low | 12 | 100% | 0.92 | 0.076 |
-| factChecker | high | 12 | 100% | 0.92 | 0.076 |
-| researchAgent | low | 6 | 67% | 0.83 | 0.086 |
-| researchAgent | high | 6 | 100% | 0.77 | 0.112 |
+The committed matrix — 45 cells, 135 runs, $0.7863 — is
+[`results/final/summary.md`](./results/final/summary.md); `run-node.ts` + `grade.ts` over the
+fixtures below regenerate it. Findings:
 
 - Saturation is gone for analyst, factChecker and researchAgent; writer still saturates at `low`
   (14/14 correct) and scores *lower* at `high` (0.90), which is sampling noise, not an effort

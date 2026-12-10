@@ -4,9 +4,8 @@
  *
  *   node experiments/report/make-report.mjs
  *
- * Reads experiments/results/final/cells.json (falls back to matrix-v1),
- * analysis.json (winners, optional) and graph/runs.json + cost-model.md
- * (call multipliers, measured baseline). Writes a self-contained
+ * Reads experiments/results/final/cells.json, analysis.json (winners, optional)
+ * and graph/runs.json + cost-model.md (call multipliers, measured baseline). Writes a self-contained
  * experiments/report/report.html with inline SVG charts. No CDN, no libs.
  * Validates the output (tag balance, SVG well-formedness, no external refs)
  * and exits non-zero on any problem.
@@ -18,7 +17,6 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const FINAL = resolve(ROOT, "experiments/results/final/cells.json");
-const FALLBACK = resolve(ROOT, "experiments/results/matrix-v1/cells.json");
 const ANALYSIS = resolve(ROOT, "experiments/results/final/analysis.json");
 const RUNS = resolve(ROOT, "experiments/results/graph/runs.json");
 const COSTMODEL = resolve(ROOT, "experiments/results/graph/cost-model.md");
@@ -26,14 +24,13 @@ const OUT = resolve(ROOT, "experiments/report/report.html");
 
 const readJson = (p) => (existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : null);
 
-const cellsPath = existsSync(FINAL) ? FINAL : FALLBACK;
-const cellsDoc = readJson(cellsPath);
-if (!cellsDoc) throw new Error(`no cells.json at ${FINAL} or ${FALLBACK}`);
+const cellsDoc = readJson(FINAL);
+if (!cellsDoc) throw new Error(`no cells.json at ${FINAL}`);
 const analysis = readJson(ANALYSIS);
 const runsDoc = readJson(RUNS);
 const runs = runsDoc?.runs ?? [];
 
-/* ── normalize (final matrix-v2 and legacy matrix-v1 shapes) ─────────────── */
+/* ── normalize the final matrix-v2 cell shape ────────────────────────────── */
 const NODE_ALIAS = {
   writer: "writer",
   writerAgent: "writer",
@@ -70,9 +67,9 @@ function normalizeCell(c) {
 }
 
 const rawCells = cellsDoc.cells ?? cellsDoc;
-if (!Array.isArray(rawCells) || rawCells.length === 0) throw new Error(`${cellsPath} has no cells`);
+if (!Array.isArray(rawCells) || rawCells.length === 0) throw new Error(`${FINAL} has no cells`);
 const cells = rawCells.map(normalizeCell);
-const SOURCE = cellsPath === FINAL ? "final/cells.json" : "matrix-v1/cells.json (fallback — final not generated yet)";
+const SOURCE = "final/cells.json";
 const nodes = PIPELINE.filter((n) => cells.some((c) => c.node === n)).concat(
   [...new Set(cells.map((c) => c.node))].filter((n) => !PIPELINE.includes(n)),
 );
