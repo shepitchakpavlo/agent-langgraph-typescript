@@ -61,7 +61,11 @@
   },
   "packageManager": "yarn@4.19.0",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
+  },
+  "resolutions": {
+    "cross-spawn": "^7.1.2",
+    "tar": "^7.5.24"
   },
   "dependenciesMeta": {
     "typescript": {}
