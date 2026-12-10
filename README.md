@@ -299,9 +299,10 @@ compiled-graph smoke test (direct and full path), the Tavily error and cache map
 store and the RAGAS adapter. The RAGAS end-to-end tests are skipped unless `RAGAS_E2E=1`, and that
 path needs a live provider plus `.venv` — see [`ragas/README.md`](ragas/README.md).
 
-CI runs `yarn lint`, `yarn tsc --noEmit`, `yarn test`, `yarn demo` (the real graph on the scripted
-model) and `yarn exp:verify`, so the numbers in this README are asserted on every push rather than
-trusted.
+CI runs `yarn install --immutable`, `yarn lint`, `yarn tsc --noEmit`, `yarn build:ui`, `yarn test`,
+`yarn demo` (the real graph on the scripted model), `yarn exp:verify` and a full transitive
+production audit (`yarn npm audit --environment production --all --recursive --severity high`), so
+the numbers in this README and the dependency tree are asserted on every push rather than trusted.
 
 `yarn exp:verify` also warns when the harness has drifted from the matrix; editing the grader
 cannot change a result that was already scored. The hard gate is the fixture hashes and every
