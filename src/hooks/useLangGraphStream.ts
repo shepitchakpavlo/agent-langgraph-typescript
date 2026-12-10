@@ -1,5 +1,5 @@
 import { Client } from "@langchain/langgraph-sdk";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { StreamEvent } from "../components/EventRenderer";
 import { emptyStreamState, reduceStreamChunk, streamOutcome } from "./streamEvents";
 
@@ -14,7 +14,11 @@ interface UseLangGraphStreamReturn {
   events: StreamEvent[];
   status: "idle" | "loading" | "active" | "completed" | "error";
   startStream: () => Promise<void>;
+  /** Abort the in-flight stream and its pending connection. */
+  stopStream: () => void;
   error?: string;
+  /** Final report text, kept for display after the stream ends. */
+  finalReport?: string;
   /** Timestamp when the stream operation began (for elapsed time tracking) */
   startTime?: Date;
 }
@@ -30,26 +34,46 @@ export function useLangGraphStream({
     "idle",
   );
   const [error, setError] = useState<string | undefined>();
+  const [finalReport, setFinalReport] = useState<string | undefined>();
   const [startTime, setStartTime] = useState<Date | undefined>();
+  const abortRef = useRef<AbortController | null>(null);
+
+  const stopStream = useCallback(() => {
+    abortRef.current?.abort();
+  }, []);
+
+  // Unmount (Ink's ctrl+c path included) must cancel the SSE read and the
+  // SDK's timers, or the process stays alive with no visible work.
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   const startStream = useCallback(async () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const { signal } = controller;
+
     setStatus("loading");
     setError(undefined);
     setEvents([]);
+    setFinalReport(undefined);
     setStartTime(new Date());
 
     try {
-      // Create client and thread with 5 second timeout
+      // Create client and thread with 5 second timeout. The timer must be
+      // cleared: a ref'd 5s timeout outlives the stream and delays exit.
       const client = new Client({ apiUrl });
 
-      const threadPromise = threadId ? client.threads.get(threadId) : client.threads.create();
+      const threadPromise = threadId
+        ? client.threads.get(threadId, { signal })
+        : client.threads.create({ signal });
 
+      let timer: ReturnType<typeof setTimeout> | undefined;
       const thread = await Promise.race([
         threadPromise,
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error("Connection timeout")), 5000),
-        ),
-      ]);
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error("Connection timeout")), 5000);
+        }),
+      ]).finally(() => clearTimeout(timer));
 
       setStatus("active");
 
@@ -57,6 +81,7 @@ export function useLangGraphStream({
       const streamResponse = await client.runs.stream(thread.thread_id, assistantId, {
         input,
         streamMode: ["updates"],
+        signal,
       });
 
       let stream = emptyStreamState();
@@ -67,6 +92,7 @@ export function useLangGraphStream({
 
         stream = reduceStreamChunk(stream, chunk);
         setEvents(stream.events);
+        if (stream.finalReport) setFinalReport(stream.finalReport);
         if (stream.error) {
           // The server reports a failed run as an SSE `error` event; the SDK
           // does not throw for it. Route it through the same catch as a
@@ -81,6 +107,8 @@ export function useLangGraphStream({
       }
       setStatus("completed");
     } catch (err) {
+      // An abort is a deliberate stop (unmount or ctrl+c), not a failure.
+      if (signal.aborted) return;
       const errorMessage = err instanceof Error ? err.message : "Connection error";
 
       // Graceful degradation if server not available
@@ -93,6 +121,10 @@ export function useLangGraphStream({
         },
       ]);
       setStatus("error");
+    } finally {
+      // Release the connection; a finished SSE response can still hold
+      // keep-alive handles that keep the event loop alive.
+      controller.abort();
     }
   }, [assistantId, apiUrl, threadId, input]);
 
@@ -100,7 +132,9 @@ export function useLangGraphStream({
     events,
     status,
     startStream,
+    stopStream,
     error,
+    finalReport,
     startTime,
   };
 }
