@@ -21,9 +21,9 @@ export interface RetryOptions {
   /** Multiplier for exponential backoff (default: 2) */
   backoffMultiplier?: number;
   /** Function to determine if error is retryable (optional) */
-  retryOn?: (error: any) => boolean;
+  retryOn?: (error: unknown) => boolean;
   /** Callback called before each retry (optional) */
-  onRetry?: (attempt: number, error: any, delay: number) => void;
+  onRetry?: (attempt: number, error: unknown, delay: number) => void;
 }
 
 /**
@@ -59,19 +59,21 @@ export async function retry<T>(fn: () => Promise<T>, options: RetryOptions): Pro
   let lastError: Error = new Error("No error occurred");
 
   // Default retry logic: retry on rate limits, server errors, network timeouts
-  const defaultRetryOn = (error: any): boolean => {
+  const defaultRetryOn = (error: unknown): boolean => {
+    const e = error as { status?: number; code?: string } | null;
+
     // HTTP rate limits
-    if (error?.status === 429) return true;
+    if (e?.status === 429) return true;
 
     // HTTP server errors
-    if (error?.status && error.status >= 500) return true;
+    if (e?.status && e.status >= 500) return true;
 
     // Network timeouts
-    if (error?.code === "ECONNABORTED" || error?.code === "ETIMEDOUT") {
+    if (e?.code === "ECONNABORTED" || e?.code === "ETIMEDOUT") {
       return true;
     }
 
-    if (error?.code === "ECONNREFUSED") return true;
+    if (e?.code === "ECONNREFUSED") return true;
 
     return false;
   };
@@ -110,30 +112,4 @@ export async function retry<T>(fn: () => Promise<T>, options: RetryOptions): Pro
   }
 
   throw lastError;
-}
-
-/**
- * Creates a retry wrapper for a function with preset options
- *
- * @param fn - Async function to wrap
- * @param options - Retry configuration options
- * @returns Wrapped function with retry logic
- *
- * @example
- * ```ts
- * const searchWithRetry = createRetryWrapper(performSearch, {
- *   maxAttempts: 3,
- *   initialDelay: 1000,
- * });
- *
- * const results = await searchWithRetry({ query: 'AI agents' });
- * ```
- */
-export function createRetryWrapper<T extends any[], R>(
-  fn: (...args: T) => Promise<R>,
-  options: RetryOptions,
-): (...args: T) => Promise<R> {
-  return async (...args: T): Promise<R> => {
-    return retry<R>(() => fn(...args), options);
-  };
 }

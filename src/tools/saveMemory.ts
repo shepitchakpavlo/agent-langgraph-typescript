@@ -1,14 +1,14 @@
 import { Document } from "@langchain/core/documents";
 import { DynamicTool } from "@langchain/core/tools";
 import { log } from "../lib/log";
-import { getVectorStore } from "../lib/memory";
+import { getVectorStore, type MemoryStore } from "../lib/memory";
 import { retry } from "../lib/retry";
 
 /**
  * Get vector store with retry logic for connection errors
  */
 async function getVectorStoreWithRetry() {
-  const vectorStore = await retry(() => getVectorStore() as Promise<any>, {
+  const vectorStore = await retry(() => getVectorStore(), {
     maxAttempts: 2,
     initialDelay: 1000,
     backoffMultiplier: 1.5,
@@ -22,22 +22,19 @@ async function getVectorStoreWithRetry() {
 /**
  * Check for existing similar content with retry logic
  */
-async function checkExistingWithRetry(vectorStore: any, content: string) {
-  const results = await retry(
-    () => vectorStore.similaritySearchWithScore(content, 1) as Promise<any[]>,
-    {
-      maxAttempts: 2,
-      initialDelay: 1000,
-      backoffMultiplier: 1.5,
-    },
-  );
+async function checkExistingWithRetry(vectorStore: MemoryStore, content: string) {
+  const results = await retry(() => vectorStore.similaritySearchWithScore(content, 1), {
+    maxAttempts: 2,
+    initialDelay: 1000,
+    backoffMultiplier: 1.5,
+  });
   return results;
 }
 
 /**
  * Add documents with retry logic
  */
-async function addDocumentsWithRetry(vectorStore: any, docs: Document[]) {
+async function addDocumentsWithRetry(vectorStore: MemoryStore, docs: Document[]) {
   await retry(() => vectorStore.addDocuments(docs), {
     maxAttempts: 2,
     initialDelay: 1000,

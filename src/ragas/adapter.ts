@@ -320,17 +320,6 @@ export class RagasAdapter {
 }
 
 /**
- * Convenience function to evaluate RAG outputs
- */
-export async function evaluateRAG(
-  samples: RagasSample[],
-  config?: RagasConfig,
-): Promise<RagasEvaluationResults> {
-  const adapter = new RagasAdapter(config);
-  return adapter.evaluate(samples);
-}
-
-/**
  * Convenience function to evaluate a single RAG output
  */
 export async function evaluateRAGSample(

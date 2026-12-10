@@ -20,9 +20,6 @@ export const MODEL_CONFIG = {
   // Default model for the production agent (needs tool calling + structured output)
   DEFAULT_MODEL: process.env.LLM_MODEL || "",
 
-  // Alternative model for comparisons (e.g., model_comparison experiments)
-  COMPARISON_MODEL: process.env.COMPARISON_MODEL || process.env.LLM_MODEL || "",
-
   // Model acting as LLM judge for RAGAS
   EVALUATION_MODEL: process.env.EVAL_MODEL || process.env.LLM_MODEL || "",
 
@@ -121,11 +118,6 @@ function parseTemperature(raw: string | undefined, source: string): Temperature 
   return parsed;
 }
 
-/** Global `LLM_TEMPERATURE` — used by the legacy single client. */
-export function resolveTemperature(): Temperature {
-  return parseTemperature(process.env.LLM_TEMPERATURE, "LLM_TEMPERATURE");
-}
-
 /**
  * Model/effort/temperature for one node: per-node env beats the global pair.
  * Resolved at call time, never at import, so tests can stub env per case.
@@ -187,13 +179,4 @@ export const RAGAS_CONFIG = {
 // Per-run graph limits. Not RAGAS-specific: pass as `config.recursionLimit` on invoke.
 export const GRAPH_CONFIG = {
   recursionLimit: 50, // max graph steps per run, guards against supervisor/tool loops
-} as const;
-
-// Experiment configuration defaults
-export const EXPERIMENT_DEFAULTS = {
-  model: MODEL_CONFIG.DEFAULT_MODEL,
-  temperature: MODEL_CONFIG.DEFAULT_TEMPERATURE,
-  maxIterations: 10,
-  useMemory: true,
-  useFactChecker: true,
 } as const;

@@ -13,7 +13,7 @@ interface AppProps {
 export default function App({ userInput }: AppProps) {
   const { exit } = useApp();
   const { events, status, startStream, error, startTime } = useLangGraphStream({
-    input: { userInput: userInput || "the architecture of the Llama-3 model" },
+    input: { userInput: userInput || "How does LangGraph differ from LangChain?" },
   });
 
   // Stable ref to startStream to avoid dependency array issues
@@ -25,11 +25,21 @@ export default function App({ userInput }: AppProps) {
     startStreamRef.current();
   }, []);
 
-  // Auto-exit on completion after showing result
+  // Auto-exit on completion after showing result; on error, exit with a
+  // non-zero code. Without a running `yarn dev` the stream times out, and a UI
+  // that never exits leaves the terminal hanging with no hint.
   useEffect(() => {
     if (status === "completed") {
       const timer = setTimeout(() => exit(), 2000);
       return () => clearTimeout(timer);
+    }
+    if (status === "error") {
+      process.exitCode = 1;
+      exit();
+      // The LangGraph SDK retries a dead connection through p-retry, whose
+      // timers are ref'd — the event loop can stay alive for minutes. Give Ink
+      // a moment to paint the error frame, then leave for real.
+      setTimeout(() => process.exit(1), 250);
     }
   }, [status, exit]);
 
@@ -43,7 +53,7 @@ export default function App({ userInput }: AppProps) {
       footer={
         <StatusIndicator
           status={status}
-          message={error || "Phase 4: Enhanced Features"}
+          message={error || "yarn dev starts the graph server · ctrl+c to quit"}
           startTime={startTime}
         />
       }

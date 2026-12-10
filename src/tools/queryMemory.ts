@@ -1,13 +1,13 @@
 import { DynamicTool } from "@langchain/core/tools";
 import { log } from "../lib/log";
-import { getVectorStore } from "../lib/memory";
+import { getVectorStore, type MemoryStore } from "../lib/memory";
 import { retry } from "../lib/retry";
 
 /**
  * Query vector store with retry logic for transient connection errors
  */
-async function queryVectorStoreWithRetry(vectorStore: any, query: string) {
-  const results = await retry(() => vectorStore.similaritySearch(query, 3) as Promise<any[]>, {
+async function queryVectorStoreWithRetry(vectorStore: MemoryStore, query: string) {
+  const results = await retry(() => vectorStore.similaritySearch(query, 3), {
     maxAttempts: 2,
     initialDelay: 1000,
     backoffMultiplier: 2,
@@ -15,7 +15,7 @@ async function queryVectorStoreWithRetry(vectorStore: any, query: string) {
       log(
         "queryMemory",
         `Retry attempt ${attempt}/2 after ${Math.round(delay)}ms due to:`,
-        error.message || error,
+        error instanceof Error ? error.message : error,
       );
     },
   });
@@ -26,7 +26,7 @@ async function queryVectorStoreWithRetry(vectorStore: any, query: string) {
  * Get vector store with retry logic for connection errors
  */
 async function getVectorStoreWithRetry() {
-  const vectorStore = await retry(() => getVectorStore() as Promise<any>, {
+  const vectorStore = await retry(() => getVectorStore(), {
     maxAttempts: 2,
     initialDelay: 1000,
     backoffMultiplier: 1.5,
@@ -54,7 +54,7 @@ export const queryMemoryTool = new DynamicTool({
       }
 
       return results
-        .map((doc: any, i: number) => `[Result ${i + 1}]:\n${doc.pageContent}`)
+        .map((doc, i: number) => `[Result ${i + 1}]:\n${doc.pageContent}`)
         .join("\n\n---\n\n");
     } catch (error: any) {
       console.error("Error querying memory details:", {

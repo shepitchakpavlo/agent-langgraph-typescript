@@ -31,9 +31,10 @@ const llmRetryPolicy = {
   initialDelay: 1000,
   maxDelay: 10000,
   backoffMultiplier: 2,
-  retryOn: (e: any): boolean => {
+  retryOn: (e: unknown): boolean => {
     // Retry on 5xx errors, rate limits (429), or transient 400s
-    const status = e?.status || e?.statusCode;
+    const error = e as { status?: number; statusCode?: number } | null;
+    const status = error?.status || error?.statusCode;
     if (status === 429) return true; // Rate limit
     if (status && status >= 500) return true; // Server error
     // Don't retry on 400 (bad request) - those need fixes

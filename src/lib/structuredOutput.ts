@@ -41,7 +41,7 @@ export async function invokeStructured<T>(
         log(
           label,
           `${name} validation retry ${attempt}/${maxAttempts} after ${Math.round(delay)}ms due to:`,
-          error.message || error,
+          error instanceof Error ? error.message : String(error),
         );
       },
     },
