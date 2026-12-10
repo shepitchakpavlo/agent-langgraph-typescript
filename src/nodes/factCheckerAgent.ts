@@ -42,8 +42,10 @@ export async function factCheckerAgent(state: AgentState): Promise<Partial<Agent
     FactCheckReportSchema,
     { name: "factCheckReport", label: "factCheckerAgent" },
   );
-  // Success case - all claims verified
-  if (report.verified || report.failedClaims.length === 0) {
+  // Success case - the verdict and the claim list must agree. A payload that
+  // says verified=true while listing failed claims is self-contradictory; trust
+  // the claims, not the flag, and let the loop repair them.
+  if (report.verified && report.failedClaims.length === 0) {
     return {
       verificationStatus: "verified",
       factCheckReport: report,
@@ -76,6 +78,20 @@ export async function factCheckerAgent(state: AgentState): Promise<Partial<Agent
   const unverifiableList = unverifiableClaims
     .map((c) => `- "${c.claim}" (missing: ${c.correction})`)
     .join("\n");
+
+  if (failedClaims.length === 0 && unverifiableClaims.length === 0) {
+    // verified=false with nothing to fix: an inconsistent payload. Never let it
+    // through as clean, and never report "0 claims cannot be verified".
+    return {
+      verificationStatus: "unverified",
+      factCheckReport: report,
+      messages: [
+        new HumanMessage(
+          "FACT-CHECK INCONCLUSIVE: the model returned no verified verdict and listed no claims.",
+        ),
+      ],
+    };
+  }
 
   return {
     verificationStatus: "failed",

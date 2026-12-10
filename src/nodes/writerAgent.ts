@@ -10,7 +10,11 @@ import type { AgentState } from "../state";
  * It focuses on answering the original question directly with clarity and accuracy.
  */
 export async function writerAgent(state: AgentState): Promise<Partial<AgentState>> {
-  const synthesisJson = JSON.stringify(state.synthesis, null, 2);
+  // The direct path has no synthesis at all; JSON.stringify(undefined) is
+  // undefined, which a template literal would print as the word "undefined".
+  const synthesisJson = state.synthesis
+    ? JSON.stringify(state.synthesis, null, 2)
+    : "(none — direct path, no analysis step ran)";
   const rawResearch = asUntrustedData(
     truncate(state.researchData.join("\n\n---\n\n"), 12000, "writer research"),
     "research",
