@@ -2,6 +2,19 @@
   "name": "agent-langgraph-typescript",
   "version": "1.0.0",
   "description": "LangGraph multi-agent research system: supervisor, research, analysis, writing and fact-checking",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shepitchakpavlo/agent-langgraph-typescript.git"
+  },
+  "keywords": [
+    "langgraph",
+    "langchain",
+    "multi-agent",
+    "agents",
+    "typescript",
+    "ragas"
+  ],
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc",
