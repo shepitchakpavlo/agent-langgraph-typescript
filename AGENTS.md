@@ -42,7 +42,7 @@ yarn start "research topic"   # in-process run of the compiled graph, no dev ser
 ### Type Checking and Tests
 ```bash
 yarn tsc --noEmit       # clean
-yarn test               # 64 passed / 4 skipped, no network
+yarn test               # unit suite passes offline, no network
 yarn exp:verify         # re-derives the README matrix figures from experiments/results/final/cells.json
 yarn test:integration   # RAGAS end-to-end, opt-in (RAGAS_E2E=1; live provider + .venv)
 ```

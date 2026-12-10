@@ -2,6 +2,7 @@
   "name": "agent-langgraph-typescript",
   "version": "1.0.0",
   "description": "LangGraph multi-agent research system: supervisor, research, analysis, writing and fact-checking",
+  "author": "Pavlo Shepitchak",
   "license": "MIT",
   "repository": {
     "type": "git",
