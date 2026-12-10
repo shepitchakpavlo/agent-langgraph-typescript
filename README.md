@@ -161,8 +161,8 @@ Source for all four: [`experiments/README.md`](./experiments/README.md).
 [supervisor]  → routes to researchAgent
 [research]    → web_search("LangGraph vs LangChain") via Tavily
                → queryMemory (LanceDB, no prior context)
-[analyst]     → synthesizes 3 results into structured JSON
-[fact-checker]→ verifies 4 claims against retrieved context
+[analyst]     → synthesizes the results into structured JSON
+[fact-checker]→ verifies each claim against retrieved context
 [writer]      → produces final grounded report
 ```
 
@@ -195,8 +195,9 @@ Or nothing at all: `docker build -t langgraph-research .` then
    cd agent-langgraph-typescript
    ```
 
-2. Install dependencies:
+2. Enable Yarn 4 and install dependencies (Node 20 does not ship it on `PATH`):
    ```bash
+   corepack enable
    yarn install
    ```
 
@@ -263,10 +264,10 @@ yarn exp:verify          # re-derives every README figure from the committed mat
 yarn test:integration    # RAGAS end-to-end (RAGAS_E2E=1, real APIs + Python venv)
 ```
 
-`yarn test` runs 64 unit tests in 11 files with no network: the supervisor routing table, a
+`yarn test` runs the unit suite offline, in about a second: the supervisor routing table, the
 compiled-graph smoke test (direct and full path), the Tavily error and cache mapping, the LanceDB
-store and the RAGAS adapter. The 4 RAGAS end-to-end tests are skipped unless `RAGAS_E2E=1`, and
-that path needs a live provider plus `.venv` — see [`ragas/README.md`](ragas/README.md).
+store and the RAGAS adapter. The RAGAS end-to-end tests are skipped unless `RAGAS_E2E=1`, and that
+path needs a live provider plus `.venv` — see [`ragas/README.md`](ragas/README.md).
 
 CI runs `yarn lint`, `yarn tsc --noEmit`, `yarn test`, `yarn demo` (the real graph on the scripted
 model) and `yarn exp:verify`, so the numbers in this README are asserted on every push rather than

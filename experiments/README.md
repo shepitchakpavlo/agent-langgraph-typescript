@@ -15,7 +15,8 @@ experiments/
   runs/            *.jsonl cells — git-ignored local scratch
   results/final/   the committed matrix: cells, summary.md, analysis
   results/graph/   the committed cost model of a real graph run
-  report/          make-report.mjs → report.html + report.png
+  report/          make-report.mjs → report.html; report.png is a headless 1200px screenshot of
+                   it, report-hero.png is the top 1200×865 crop embedded in the main README
 ```
 
 ## Run a cell
@@ -93,6 +94,9 @@ local echo server: the body carries `reasoning_effort` plus every `LLM_EXTRA_BOD
 ```bash
 npx tsx experiments/graph-probe.ts        # 3 configs, one fresh process each → results/graph/runs.json
 node experiments/report/make-report.mjs   # final/cells.json + graph runs → report/report.html
+# the two committed PNGs are rendered from that HTML, 1200px wide:
+#   headless screenshot → report/report.png (1200×4460)
+#   magick report.png -crop 1200x865+0+0 +repage → report/report-hero.png (README hero)
 ```
 
 `graph-probe.ts` runs the real graph on test-dataset question #3 (ReAct) with

@@ -23,7 +23,7 @@ Recorded in the order LangGraph emitted each node update, with the state keys th
 | 4 | `researchAgent` | `messages`, `researchData` | tool call `web_search` |
 | 5 | `tools` | `messages` | `web_search` result, 8569 chars |
 | 6 | `researchAgent` | `messages`, `researchData` | tool call `save_to_memory` |
-| 7 | `tools` | `messages` | `save_to_memory` result, 81 chars |
+| 7 | `tools` | `messages` | `save_to_memory` result, 81 chars (dedupe skip) |
 | 8 | `researchAgent` | `messages`, `researchData` | no tool calls, ends the tool loop |
 | 9 | `supervisor` | `nextAgent` | `researchAssessor` |
 | 10 | `researchAssessor` | `mode`, `verificationStatus` | `full`, `pending` |
@@ -36,8 +36,9 @@ Recorded in the order LangGraph emitted each node update, with the state keys th
 | 17 | `supervisor` | `nextAgent` | `FINISH` |
 | 18 | `finish` | — | exits to `END` |
 
-The researcher needed three tool rounds — memory lookup, then web search, then a memory
-write — before the model emitted a message with no tool calls. The assessor chose the
+The researcher needed three tool rounds — memory lookup, then web search, then an attempted
+memory write that dedupe skipped (the 81-char "already present" reply) — before the model emitted
+a message with no tool calls. The assessor chose the
 `full` pipeline on its first pass, and the fact-checker accepted the report without a
 repair loop, so the writer ran exactly once.
 
