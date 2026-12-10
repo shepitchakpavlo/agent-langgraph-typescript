@@ -46,9 +46,16 @@ export function supervisor(state: AgentState): Partial<AgentState> {
       if (state.writerAttempts >= state.maxAttempts) return forcedFinish();
       return { nextAgent: NODES.WRITER, writerAttempts: state.writerAttempts + 1 };
     }
-    // Only unverifiable claims → data is missing, gather more.
+    // Only unverifiable claims → data is missing, gather more. Drop the report
+    // so the write that follows the new research cannot pass for the checked
+    // one: the writer must rewrite it from the larger researchData, and the
+    // fact-checker must run on that rewrite.
     if (state.researcherAttempts >= state.maxAttempts) return forcedFinish();
-    return { nextAgent: NODES.RESEARCHER, researcherAttempts: state.researcherAttempts + 1 };
+    return {
+      nextAgent: NODES.RESEARCHER,
+      researcherAttempts: state.researcherAttempts + 1,
+      finalReport: "",
+    };
   }
 
   // 2. No report, no research.

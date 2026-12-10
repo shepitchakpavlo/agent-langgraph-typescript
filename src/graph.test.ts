@@ -29,6 +29,11 @@ const h = vi.hoisted(() => {
   return {
     assessorMode: "direct" as "direct" | "full",
     researchCalls: 0,
+    thread: 0,
+    // Queued fact-checker verdicts; exhausted queue = all clean.
+    factCheckResults: [] as unknown[],
+    // Node invocation order, for "what ran after what" assertions.
+    calls: [] as string[],
     fakeTool,
   };
 });
@@ -48,7 +53,7 @@ vi.mock("./llm", async () => {
       mainInsights: ["insight"],
       conclusions: "concluded",
     }),
-    factCheckerAgent: () => ({ verified: true, failedClaims: [] }),
+    factCheckerAgent: () => h.factCheckResults.shift() ?? { verified: true, failedClaims: [] },
   };
 
   const clients = new Map<string, unknown>();
@@ -56,9 +61,13 @@ vi.mock("./llm", async () => {
     const client: any = {
       bindTools: () => client,
       withStructuredOutput: () => ({
-        invoke: async () => structured[node]?.() ?? {},
+        invoke: async () => {
+          h.calls.push(node);
+          return structured[node]?.() ?? {};
+        },
       }),
       invoke: async () => {
+        h.calls.push(node);
         // One tool round for the researcher so researchData gets populated.
         if (node === NODES.RESEARCHER && ++h.researchCalls === 1) {
           return new AIMessage({
@@ -84,12 +93,18 @@ vi.mock("./llm", async () => {
 beforeEach(() => {
   h.assessorMode = "direct";
   h.researchCalls = 0;
+  h.thread += 1;
+  h.factCheckResults = [];
+  h.calls = [];
 });
 
+// A fresh thread per run: a shared one would carry the previous test's state.
+// recursionLimit 50 is the project default; the smoke tests bound the work with
+// the message-count assertion instead.
 const invoke = (question: string) =>
   app.invoke(
     { messages: [new HumanMessage(question)], userInput: question },
-    { configurable: { thread_id: "test" }, recursionLimit: 20 },
+    { configurable: { thread_id: `test-${h.thread}` }, recursionLimit: 50 },
   );
 
 describe("compiled graph smoke test", () => {
@@ -119,5 +134,43 @@ describe("compiled graph smoke test", () => {
     expect(result.finalReport?.trim().length ?? 0).toBeGreaterThan(0);
     expect(result.verificationStatus).toBe("verified");
     expect(result.messages.length).toBeLessThanOrEqual(20);
+  });
+
+  it("re-checks a corrected report instead of re-writing it until the cap", async () => {
+    h.assessorMode = "full";
+    h.factCheckResults = [
+      {
+        verified: false,
+        failedClaims: [{ claim: "wrong", status: "failed", correction: "right" }],
+      },
+      { verified: true, failedClaims: [] },
+    ];
+
+    const result = await invoke("Compare checkpointers and reducers.");
+
+    expect(result.verificationStatus).toBe("verified");
+    // One rewrite after the first verdict, then a fresh check that passed.
+    expect(h.calls.filter((node) => node === NODES.WRITER)).toHaveLength(2);
+  });
+
+  it("sends missing-data failures back to research and rewrites the report", async () => {
+    h.assessorMode = "full";
+    h.factCheckResults = [
+      {
+        verified: false,
+        failedClaims: [{ claim: "gap", status: "unverifiable", correction: "no source" }],
+      },
+      { verified: true, failedClaims: [] },
+    ];
+
+    const result = await invoke("Compare checkpointers and reducers.");
+
+    expect(result.verificationStatus).toBe("verified");
+    const first = (node: string, nth: number) =>
+      h.calls.map((name, i) => (name === node ? i : -1)).filter((i) => i >= 0)[nth];
+    // A second research round ran, and the report was rewritten after it — the
+    // cleared report is what makes the writer, not the finish node, run next.
+    expect(first(NODES.RESEARCHER, 1)).toBeGreaterThan(-1);
+    expect(first(NODES.WRITER, 1)).toBeGreaterThan(first(NODES.RESEARCHER, 1));
   });
 });

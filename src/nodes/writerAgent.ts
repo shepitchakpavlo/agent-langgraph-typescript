@@ -41,6 +41,10 @@ export async function writerAgent(state: AgentState): Promise<Partial<AgentState
 
   return {
     finalReport: report,
+    // A new report invalidates the previous verdict — but the direct path has
+    // no check to re-run, so it keeps the assessor's "skipped".
+    verificationStatus: state.mode === "direct" ? "skipped" : "pending",
+    factCheckReport: undefined,
     messages: [new AIMessage(`Report complete:\n\n${report}`)],
   };
 }
