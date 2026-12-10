@@ -6,11 +6,10 @@ import { GRAPH_CONFIG, RAGAS_CONFIG } from "./config";
 import { app } from "./graph";
 import { RagasAdapter, type RagasSample } from "./ragas/adapter";
 import { cacheKey, readCached, sourceFingerprint, writeCached } from "./ragas/evalCache";
+import type { MetricScores } from "./ragas/perSample";
+import { scoreRuns } from "./ragas/scoreRuns";
 import { testDataset } from "./ragas/test-dataset";
 import { requireFinalReport, type VerificationStatus } from "./state";
-
-/** null means the metric was not computed — never fold that into 0.0. */
-type MetricScores = Record<string, number | null>;
 
 interface GraphRun {
   index: number;
@@ -96,65 +95,6 @@ async function runGraphs(samples: RagasSample[], concurrency: number): Promise<G
     runs.push(...(await Promise.all(wave.map((s, j) => runGraph(s, i + j, samples.length)))));
   }
   return runs.sort((a, b) => a.index - b.index);
-}
-
-function scoresOf(perSample: Record<string, number | null> | undefined): MetricScores {
-  if (!perSample) return {};
-  return Object.fromEntries(
-    Object.entries(perSample).map(([metric, value]) => [metric, value ?? null]),
-  );
-}
-
-/**
- * Score every successful run in ONE Python process: one interpreter start, and
- * RAGAS can pack all samples × metrics into a single worker pool. A failed batch
- * degrades to per-sample evaluation instead of losing the whole run.
- */
-async function scoreRuns(
-  runs: GraphRun[],
-  adapter: RagasAdapter,
-): Promise<{ scored: Map<number, MetricScores>; failed: number[] }> {
-  const scored = new Map<number, MetricScores>();
-  // Scoring failures are tracked apart from graph errors: a run whose answer
-  // was produced but never scored must not be reported as an error-free score.
-  const failed: number[] = [];
-  const scorable = runs.filter((run) => !run.error);
-  if (scorable.length === 0) return { scored, failed };
-
-  const toSample = (run: GraphRun): RagasSample => ({
-    question: run.question,
-    context: run.context,
-    answer: run.answer,
-    reference: run.reference || undefined,
-  });
-
-  try {
-    const start = Date.now();
-    const results = await adapter.evaluate(scorable.map(toSample));
-    scorable.forEach((run, i) => {
-      scored.set(run.index, scoresOf(results.per_sample[i]?.scores));
-    });
-    console.log(
-      `📊 RAGAS scored ${scorable.length} sample(s) in one batch (${((Date.now() - start) / 1000).toFixed(1)}s)`,
-    );
-    return { scored, failed };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.warn(`⚠️  Batch evaluation failed (${message.substring(0, 120)}). Retrying per sample.`);
-  }
-
-  for (const run of scorable) {
-    try {
-      const results = await adapter.evaluate([toSample(run)]);
-      scored.set(run.index, scoresOf(results.per_sample[0]?.scores));
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      console.error(`[${run.index + 1}] ❌ RAGAS failed: ${message.substring(0, 120)}`);
-      scored.set(run.index, {});
-      failed.push(run.index);
-    }
-  }
-  return { scored, failed };
 }
 
 async function runEvaluation() {
@@ -263,6 +203,15 @@ async function runEvaluation() {
   await fs.writeFile(reportPath, JSON.stringify(results, null, 2));
   console.log(`\n💾 Full report saved to: ${reportPath}`);
 
+  // Every run failed, or every run that produced an answer got no scores:
+  // either way there is nothing to report, so CI must see a non-zero exit.
+  const scorable = results.filter((r) => !r.error);
+  const allUnscored =
+    scorable.length > 0 && scorable.every((r) => Object.keys(r.ragasScores).length === 0);
+  if (dataset.length > 0 && (errorCount === results.length || allUnscored)) {
+    process.exitCode = 1;
+  }
+
   return results;
 }
 
@@ -271,5 +220,8 @@ export { runEvaluation };
 // Run when invoked as a script (`yarn eval`). An import (instrumented run) can
 // await the exported function and read `globalThis.__expUsage` for cost.
 if (/run-evaluation\.[cm]?[jt]s$/.test(process.argv[1] ?? "")) {
-  runEvaluation().catch(console.error);
+  runEvaluation().catch((error: unknown) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
 }
