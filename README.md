@@ -79,20 +79,25 @@ Fixture suites carry independently authored ground truth and are scored by a det
 no LLM judge, no network. The final matrix is 45 cells (9 model/effort combinations × 5 nodes ×
 3 independent reps) at $0.7863 total list cost.
 
-| node | model | effort | quality | validity | cost $ |
-|---|---|---|---|---|---|
-| writer | ocg/deepseek-v4.1-flash | high | 0.983 ± 0.020 | 95% ± 4% | $0.00764 |
-| writer | ocg/mimo-v2.6-flash | low | 0.965 ± 0.024 | 93% ± 0% | $0.00665 |
-| writer | ocg/glm-5.3-flash | minimal | 0.946 ± 0.021 | 100% ± 0% | $0.00694 |
-| analyst | ocg/deepseek-v4.1-flash | none | 0.919 ± 0.045 | 67% ± 5% | $0.00792 |
-| analyst | ocg/glm-5.3-flash | minimal | 0.835 ± 0.004 | 91% ± 0% | $0.00591 |
-| analyst | ocg/mimo-v2.6-flash | low | 0.785 ± 0.068 | 79% ± 10% | $0.00549 |
+| node | best cell | quality | validity | cost $ |
+|---|---|---|---|---|
+| writer | ocg/deepseek-v4.1-flash · high | 0.983 ± 0.020 | 95% ± 4% | $0.00764 |
+| analyst | ocg/deepseek-v4.1-flash · none | 0.919 ± 0.045 | 67% ± 5% | $0.00792 |
+| assessor | ocg/qwen3.8-flash · high | 0.750 ± 0.000 | 100% ± 0% | $0.00447 |
+| factChecker | ocg/glm-5.3-flash · xhigh | 1.000 ± 0.000 | 100% ± 0% | $0.00664 |
+| researchAgent | ocg/glm-5.3-flash · minimal | 0.833 ± 0.058 | 100% ± 0% | $0.00313 |
+
+The table is the best-quality cell per node — five of the 45. Mean ± sd is across the three
+independent reps.
 
 Quality is weighted ground-truth coverage; validity is the share of cases structurally usable and
 asserting nothing forbidden.
 
 Winner rule: cheapest cell within 0.03 quality of the node's best and validity ≥ 0.9; if none
 qualifies, best validity. Analyst has no cell that meets both, so it falls back to best validity.
+The winners (the mix `.env.example` ships) are `researchAgent` mimo-v2.6-flash/low, `assessor`
+qwen3.8-flash/high, `analyst` glm-5.3-flash/minimal, `writer` mimo-v2.6-flash/low, `factChecker`
+glm-5.3-flash/minimal.
 
 Full matrix and per-case checks: [`experiments/results/final/summary.md`](./experiments/results/final/summary.md).
 Harness, metric definitions and fixtures: [`experiments/README.md`](./experiments/README.md).
