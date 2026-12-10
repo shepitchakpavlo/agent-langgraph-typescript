@@ -1,6 +1,7 @@
 import { Client } from "@langchain/langgraph-sdk";
 import { useCallback, useState } from "react";
 import type { StreamEvent } from "../components/EventRenderer";
+import { emptyStreamState, reduceStreamChunk, streamOutcome } from "./streamEvents";
 
 interface UseLangGraphStreamProps {
   apiUrl?: string;
@@ -58,96 +59,25 @@ export function useLangGraphStream({
         streamMode: ["updates"],
       });
 
+      let stream = emptyStreamState();
       for await (const chunk of streamResponse) {
         // Small delay to allow React/Ink to re-render between updates
         // This prevents the async iterator from blocking the render cycle
         await new Promise((resolve) => setTimeout(resolve, 10));
 
-        if (chunk.event === "updates") {
-          const data = chunk.data as Record<string, unknown>;
-
-          // LangGraph stream structure: { nodeName: { messages: [...], ...state updates } }
-          for (const [nodeName, nodeOutput] of Object.entries(data)) {
-            if (!nodeOutput || typeof nodeOutput !== "object") continue;
-
-            const output = nodeOutput as Record<string, unknown>;
-
-            // Handle supervisor routing decisions
-            if (output.nextAgent) {
-              setEvents((prev) => [
-                ...prev,
-                {
-                  type: "agent",
-                  content: `Routing to: ${output.nextAgent as string}`,
-                  timestamp: new Date().toISOString(),
-                },
-              ]);
-            }
-
-            // Handle tool results
-            if (nodeName === "tools" && output.messages && Array.isArray(output.messages)) {
-              const toolMsg = output.messages[output.messages.length - 1] as {
-                name?: string;
-                content?: string;
-              };
-              if (toolMsg?.name) {
-                setEvents((prev) => [
-                  ...prev,
-                  {
-                    type: "tool",
-                    content: `Tool: ${toolMsg.name}: ${String(toolMsg.content || "executed").slice(0, 80)}`,
-                    timestamp: new Date().toISOString(),
-                  },
-                ]);
-              }
-              continue;
-            }
-
-            // Handle agent messages (get the last AI message)
-            if (output.messages && Array.isArray(output.messages)) {
-              const lastMsg = output.messages[output.messages.length - 1] as {
-                type?: string;
-                content?: string | unknown[];
-              };
-              if (lastMsg?.content && lastMsg.type === "ai") {
-                const content = typeof lastMsg.content === "string" ? lastMsg.content : "";
-                if (content) {
-                  setEvents((prev) => [
-                    ...prev,
-                    {
-                      type: "message",
-                      content: `${nodeName}: ${content.slice(0, 120)}`,
-                      timestamp: new Date().toISOString(),
-                    },
-                  ]);
-                }
-              }
-            }
-
-            // Handle special state updates
-            if (output.verificationStatus) {
-              setEvents((prev) => [
-                ...prev,
-                {
-                  type: "agent",
-                  content: `Verification: ${output.verificationStatus as string}`,
-                  timestamp: new Date().toISOString(),
-                },
-              ]);
-            }
-
-            if (output.finalReport) {
-              setEvents((prev) => [
-                ...prev,
-                {
-                  type: "message",
-                  content: `Report ready (${String(output.finalReport).length} chars)`,
-                  timestamp: new Date().toISOString(),
-                },
-              ]);
-            }
-          }
+        stream = reduceStreamChunk(stream, chunk);
+        setEvents(stream.events);
+        if (stream.error) {
+          // The server reports a failed run as an SSE `error` event; the SDK
+          // does not throw for it. Route it through the same catch as a
+          // transport failure so the UI (and exit code) see an error.
+          throw new Error(stream.error);
         }
+      }
+
+      // A stream that ends without a finalReport is not a completed run.
+      if (streamOutcome(stream) === "incomplete") {
+        throw new Error("Stream ended without a final report");
       }
       setStatus("completed");
     } catch (err) {
