@@ -15,7 +15,7 @@ The application uses **LangGraph** to orchestrate a research workflow:
 - **TypeScript 7**: Main programming language (Go-native `tsc`, no Compiler API until 7.1).
 - **LangGraph (@langchain/langgraph)**: Orchestration framework.
 - **LangChain (@langchain/openai, @langchain/core)**: LLM interaction and message schemas.
-- **Tavily (@langchain/tavily)**: Real-time web search.
+- **Tavily (HTTP API)**: Real-time web search, called directly over `fetch` in `src/tools/webSearch.ts`. No `@langchain/tavily`: its wrapper printed the raw `Response` object to stdout on every non-2xx.
 - **LLM provider**: provider-agnostic — any OpenAI-compatible API. Chat/judge come from `LLM_BASE_URL` + `LLM_API_KEY` + `LLM_MODEL` (+ optional `EVAL_*`), embeddings from `EMBEDDINGS_BASE_URL` + `EMBEDDINGS_API_KEY` + `EMBEDDINGS_MODEL` (defaults to the `LLM_*` endpoint/key). No provider or model id is hardcoded in `src/`.
 - **LanceDB (@lancedb/lancedb)**: Local vector store, accessed directly (no `@langchain/community` — that package is sunset).
 - **SQLite checkpointer (@langchain/langgraph-checkpoint-sqlite)**: Durable threads across restarts.
@@ -33,17 +33,22 @@ yarn ui           # Ink terminal UI (build first: yarn build:ui)
 ### Production
 ```bash
 yarn build
-yarn start "research topic"
+yarn start "research topic"   # in-process run of the compiled graph, no dev server
 ```
+`src/index.ts` imports the compiled `app`, streams `updates`, prints the trace, then prints
+`requireFinalReport(state)`. `DEMO_MODE=1 yarn start ...` runs the same path scripted.
+`Dockerfile` wraps it: `docker build -t langgraph-research . && docker run --rm langgraph-research`.
 
 ### Type Checking and Tests
 ```bash
 yarn tsc --noEmit       # clean
-yarn test               # 57 passed / 4 skipped, no network
+yarn test               # 64 passed / 4 skipped, no network
+yarn exp:verify         # re-derives the README matrix figures from experiments/results/final/cells.json
 yarn test:integration   # RAGAS end-to-end, opt-in (RAGAS_E2E=1; live provider + .venv)
 ```
 
-CI (`.github/workflows/ci.yml`) runs `yarn install --immutable`, `yarn tsc --noEmit` and `yarn test` on Node 20 (`engines: >=20`).
+CI (`.github/workflows/ci.yml`) runs `yarn install --immutable`, `yarn lint`, `yarn tsc --noEmit`,
+`yarn test`, `yarn demo` and `yarn exp:verify` on Node 20 (`engines: >=20`).
 
 ## Architecture and Workflow
 The workflow is defined in `src/graph.ts` using a `StateGraph`.
@@ -66,12 +71,14 @@ The workflow is defined in `src/graph.ts` using a `StateGraph`.
   - `finish` -> `END`
 
 ## Key Files
-- `src/index.ts`: Remote SDK client (`yarn start "<topic>"`), requires `yarn dev`.
+- `src/index.ts`: `yarn start "<topic>"` — in-process run (`app.stream`), trace + `requireFinalReport`.
 - `src/graph.ts`: Workflow definition, retry policy, checkpointer.
 - `src/state.ts`: State annotations and node names.
 - `src/config.ts`: model ids + RAGAS defaults; endpoints resolve lazily from env (`getLlmConfig`, `getEvaluationConfig`, `getEmbeddingsConfig`).
 - `src/lib/structuredOutput.ts` + `supervisor.ts`: structured output uses `method: "functionCalling"` — some OpenAI-compatible gateways return empty content for the jsonSchema response format.
+- `src/lib/log.ts`: the single narration channel (`LOG_LEVEL=silent|error|info|debug`). Graph code logs through `log` / `debugLog`, not `console`.
 - `src/nodes/`: Agent implementations.
-- `src/tools/`: `webSearch`, `queryMemory`, `saveMemory`, `ragasEvaluation`.
+- `src/tools/`: `webSearch` (direct Tavily `fetch`; non-2xx → `Error` with `.status`), `queryMemory`, `saveMemory`, `ragasEvaluation`.
 - `src/schemas/`: Zod schemas for structured output.
+- `experiments/verify-matrix.ts`: CI check that re-derives the README's matrix figures from `results/final/cells.json` and re-hashes the fixtures.
 - `ragas/evaluate.py`: Python RAGAS runner (metrics needing a `reference` are skipped with a warning when samples lack one).

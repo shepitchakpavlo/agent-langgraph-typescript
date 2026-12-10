@@ -2,7 +2,30 @@
 
 # LangGraph Research Agents (Modern Features)
 
-This project is a TypeScript-based implementation of a multi-agent research system using **LangGraph**. It demonstrates modern LangGraph features like `ToolNode`, structured output, and persistent memory.
+A multi-agent research system in TypeScript. A deterministic supervisor routes a question through
+research (Tavily + LanceDB memory), analysis, writing and fact-checking — and a run that cannot
+produce a verified report says so instead of pretending it did.
+
+**What it demonstrates:** a LangGraph `StateGraph` with `ToolNode`, structured output via forced
+function calling, SQLite-durable threads, direct LanceDB vector memory, per-node model/effort
+routing, and a reproducible quality/cost matrix scored by a deterministic grader rather than an
+LLM judge.
+
+```bash
+yarn demo      # the real graph, scripted model + canned tools, no keys, ~2 s
+```
+
+```
+1. supervisor       nextAgent, researcherAttempts
+2. researchAgent    researchData
+3. tools            —
+...
+18. finish           —
+verification=verified · 18 node updates
+```
+
+Then read: [Architecture](#architecture) · [Measured results](#measured-results) ·
+[one unedited live run](docs/sample-run.md) · [what happens when a tool dies](docs/failure-mode.md).
 
 ## Overview
 
@@ -22,7 +45,8 @@ The application uses **LangGraph** to orchestrate a research workflow:
 `yarn demo` runs the real graph with no keys: `DEMO_MODE=1` swaps the model for a scripted
 client and the tools for canned results, so the supervisor table, the research tool loop, the
 attempt caps and `requireFinalReport` all execute (`src/lib/demo.ts`). The report text itself is
-canned — for a run against a live provider see [`docs/sample-run.md`](docs/sample-run.md).
+canned — for a run against a live provider see [`docs/sample-run.md`](docs/sample-run.md), and for
+a run where the search key was over quota see [`docs/failure-mode.md`](docs/failure-mode.md).
 Re-record the GIF with `vhs docs/demo.tape`.
 
 ## Architecture
@@ -158,6 +182,9 @@ no network) — and [`experiments/README.md`](./experiments/README.md) for the h
 - Any OpenAI-compatible API for chat (tool calling required) and embeddings
 - Tavily API key
 
+Or nothing at all: `docker build -t langgraph-research .` then
+`docker run --rm -e DEMO_MODE=1 langgraph-research` (no keys needed).
+
 ## Setup
 
 1. Navigate to the project directory:
@@ -192,18 +219,30 @@ results (`src/lib/demo.ts`), so the supervisor, the research tool loop, the atte
 
 ### Development mode:
 ```bash
-yarn dev            # LangGraph dev server on :2024
+yarn dev            # LangGraph dev server on :2024 (LangGraph Studio, checkpoints in .langgraph_api)
 ```
 
 ### Production build:
 ```bash
 yarn build
-yarn start "what is LangGraph?"   # remote CLI client, needs `yarn dev` running
+yarn start "what is LangGraph?"   # runs the compiled graph in this process — no dev server
+```
+
+`yarn start` builds nothing and calls no remote API: it imports the compiled graph, streams
+`updates`, prints the trace and then the report, and exits non-zero if no report was produced.
+`DEMO_MODE=1 yarn start "..."` is the same path with the scripted model.
+
+### Docker (no local toolchain):
+```bash
+docker build -t langgraph-research .
+docker run --rm -e DEMO_MODE=1 langgraph-research                     # scripted demo, no keys
+docker run --rm --env-file .env langgraph-research "what is LangGraph?"  # live provider
 ```
 
 ### Terminal UI (Ink):
 ```bash
 yarn build:ui
+yarn dev            # the UI streams from the dev server, so this must be running
 yarn ui "your question"
 ```
 
@@ -217,33 +256,49 @@ yarn eval
 ```bash
 yarn tsc --noEmit        # type-check
 yarn test                # unit tests, no network
+yarn exp:verify          # re-derives every README figure from the committed matrix
 yarn test:integration    # RAGAS end-to-end (RAGAS_E2E=1, real APIs + Python venv)
 ```
 
 `yarn test` type-checks nothing — it runs the LanceDB memory store test; the
 RAGAS suite is skipped unless `RAGAS_E2E=1`, and that path needs a live
-provider plus `.venv` — see [`ragas/README.md`](./ragas/README.md).
+provider plus `.venv` — see [`ragas/README.md`](ragas/README.md).
+
+CI runs `yarn lint`, `yarn tsc --noEmit`, `yarn test`, `yarn demo` (the real graph on the scripted
+model) and `yarn exp:verify`, so the numbers in this README are asserted on every push rather than
+trusted.
 
 ## Project Structure
 
 - `src/graph.ts`: Workflow definition with nodes and conditional edges, SQLite checkpointer.
 - `src/state.ts`: State definition using `Annotation.Root`, plus attempt counters that cap the supervisor loop.
-- `src/index.ts`: Remote CLI client — streams a run from the local `yarn dev` server (`:2024`).
+- `src/index.ts`: `yarn start` — runs the compiled graph in-process, prints the trace and asserts a report.
 - `src/demo.ts` + `src/lib/demo.ts`: `yarn demo` — the same graph with a scripted model and canned tools, no keys.
-- `src/cli.tsx` + `src/app.tsx`, `src/components/`, `src/hooks/`: Ink terminal UI over the same graph.
+- `src/cli.tsx` + `src/app.tsx`, `src/components/`, `src/hooks/`: Ink terminal UI; streams from the `yarn dev` server.
 - `src/nodes/`: Agent implementations (`supervisor`, `researchAgent`, `researchAssessor`, `analystAgent`, `factCheckerAgent`, `writerAgent`, `finish`).
-- `src/tools/`: Tool definitions (`webSearch`, `queryMemory`, `saveMemory`, `ragasEvaluation`).
+- `src/tools/`: Tool definitions (`webSearch`, `queryMemory`, `saveMemory`, `ragasEvaluation`); `webSearch` calls Tavily over plain `fetch`, so a bad key is a one-line error instead of a dumped `Response`.
 - `src/lib/memory.ts`: Direct LanceDB store (cosine distance) with embeddings from `EMBEDDINGS_*`; table vector length follows the first embedding model used.
+- `src/lib/log.ts`: one narration channel; `LOG_LEVEL=silent|error|info|debug`.
 - `src/config.ts`: model ids, `GRAPH_CONFIG` (per-run recursion limit), RAGAS defaults; endpoints resolve lazily from env.
 - `src/schemas/`: Zod schemas for structured output.
 - `src/run-evaluation.ts` + `ragas/evaluate.py`: `yarn eval` runner and its Python RAGAS backend.
+- `experiments/`: the per-node harness (`run-node.ts`, `grade.ts`, `verify-matrix.ts`) and the committed matrix it produced.
 
 ## Core Technologies
 
 - **LangGraph (@langchain/langgraph)**: Orchestration framework.
 - **LangChain (@langchain/openai, @langchain/core)**: Used for LLM interaction and message schemas.
-- **Tavily (@langchain/tavily)**: Used for real-time web search.
+- **Tavily (HTTP API)**: Real-time web search, called directly — no wrapper dependency.
 - **LLM provider**: any OpenAI-compatible endpoint — agents and the RAGAS judge are configured entirely through `LLM_*` / `EVAL_*` env vars, embeddings through `EMBEDDINGS_*`.
 - **LanceDB**: Local vector database for long-term memory.
 - **SQLite**: Durable graph checkpoints (`data/checkpoints.sqlite`).
 - **Yarn 4 (node-modules linker)**: Dependency management.
+- **Docker**: optional one-command run (`Dockerfile`).
+
+## License
+
+MIT — see [`LICENSE`](LICENSE).
+
+## Author
+
+Pavlo Shepitchak — [github.com/shepitchakpavlo](https://github.com/shepitchakpavlo).
