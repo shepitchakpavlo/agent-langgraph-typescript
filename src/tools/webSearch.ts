@@ -54,7 +54,12 @@ const searchWithRetry = withCache(searchCache, (query: string) =>
     maxAttempts: 3,
     initialDelay: 1000,
     onRetry: (attempt, error, delay) => {
-      log("WebSearch", `Retry attempt ${attempt}/3 after ${Math.round(delay)}ms: ${error.message}`);
+      log(
+        "WebSearch",
+        `Retry attempt ${attempt}/3 after ${Math.round(delay)}ms: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
     },
   }),
 );
@@ -84,21 +89,26 @@ export const webSearch = new DynamicTool({
     try {
       const cacheKey = JSON.stringify([query]);
 
-      // Check cache BEFORE executing to determine hit/miss
-      const cachedResult = await searchCache.get(cacheKey);
-      const isCacheHit = cachedResult !== undefined;
+      // Check cache BEFORE executing to determine hit/miss.
+      // `getEntry` keeps the timestamp; `get` returns the bare results.
+      const cachedEntry = await searchCache.getEntry(cacheKey);
+      const isCacheHit = cachedEntry !== undefined;
 
       const result = await searchWithRetry(query);
+
+      // Computed from the entry timestamp so the model sees a real age, never "NaN".
+      const cacheAge = cachedEntry ? Date.now() - cachedEntry.timestamp : undefined;
 
       const response = {
         query: result.query,
         results: result.results,
         cached: isCacheHit,
-        cacheTimestamp: isCacheHit ? (cachedResult as any).timestamp : undefined,
-        cacheAge: isCacheHit ? Date.now() - (cachedResult as any).timestamp : undefined,
-        message: isCacheHit
-          ? `[CACHE HIT] Showing cached results from ${formatAge(Date.now() - (cachedResult as any).timestamp)}`
-          : `[CACHE MISS] Performed fresh web search`,
+        cacheTimestamp: cachedEntry?.timestamp,
+        cacheAge,
+        message:
+          cacheAge === undefined
+            ? "[CACHE MISS] Performed fresh web search"
+            : `[CACHE HIT] Showing cached results from ${formatAge(cacheAge)}`,
       };
 
       return JSON.stringify(response, null, 2);

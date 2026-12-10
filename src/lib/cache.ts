@@ -31,12 +31,13 @@ export class CacheWrapper<T> {
   }
 
   /**
-   * Get cached value for a given key
-   * Checks TTL if configured, returns undefined if cache is expired or not found
+   * Get the whole cache entry (value + timestamp) for a given key.
+   * Checks TTL if configured, returns undefined if cache is expired or not found.
+   * Callers that need the age of a hit (e.g. webSearch) must use this, not `get`.
    */
-  async get(key: string): Promise<T | undefined> {
+  async getEntry(key: string): Promise<CachedResult<T> | undefined> {
     const cachedResults = await this.store.mget([key]);
-    const cached = cachedResults[0] as CachedResult<T>;
+    const cached = cachedResults[0] as CachedResult<T> | undefined;
 
     if (!cached) {
       return undefined;
@@ -49,7 +50,15 @@ export class CacheWrapper<T> {
       return undefined;
     }
 
-    return cached.results;
+    return cached;
+  }
+
+  /**
+   * Get cached value for a given key
+   * Checks TTL if configured, returns undefined if cache is expired or not found
+   */
+  async get(key: string): Promise<T | undefined> {
+    return (await this.getEntry(key))?.results;
   }
 
   /**

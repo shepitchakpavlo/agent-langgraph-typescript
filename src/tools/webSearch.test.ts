@@ -44,6 +44,11 @@ describe("webSearch", () => {
     expect(first.cached).toBe(false);
     expect(second.cached).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    // A cache hit must report a usable age: the timestamp bug shipped "NaNh" to the model.
+    expect(typeof second.cacheAge).toBe("number");
+    expect(second.cacheTimestamp).toBeGreaterThan(Date.now() - 60_000);
+    expect(second.message).not.toContain("NaN");
+    expect(second.message).toContain("[CACHE HIT]");
   });
 
   it("rejects a query too short to search instead of spending a request", async () => {
