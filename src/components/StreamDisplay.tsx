@@ -16,20 +16,32 @@ import EventRenderer, { type StreamEvent } from "./EventRenderer.js";
 
 interface StreamDisplayProps {
   events: StreamEvent[];
+  /** Kept after the stream ends so the finished report stays on screen. */
+  finalReport?: string;
   showBorder?: boolean;
   /** Max events visible at once. Older events scroll out of view. */
   maxVisible?: number;
+  /** Max report lines rendered; a long report is clipped, not scrolled. */
+  maxReportLines?: number;
 }
+
+const REPORT_LINE_LIMIT = 24;
 
 export default function StreamDisplay({
   events,
+  finalReport,
   showBorder = true,
   maxVisible = 15,
+  maxReportLines = REPORT_LINE_LIMIT,
 }: StreamDisplayProps) {
   // Auto-scroll: slice to show only the latest `maxVisible` events.
   // This ensures the most recent activity is always visible.
   const hiddenCount = Math.max(0, events.length - maxVisible);
   const visibleEvents = hiddenCount > 0 ? events.slice(-maxVisible) : events;
+
+  const reportLines = finalReport?.split("\n") ?? [];
+  const hiddenReportLines = Math.max(0, reportLines.length - maxReportLines);
+  const visibleReport = reportLines.slice(0, maxReportLines).join("\n");
 
   return (
     <Box
@@ -57,6 +69,24 @@ export default function StreamDisplay({
       )}
 
       <EventRenderer events={visibleEvents} />
+
+      {finalReport && (
+        <Box
+          flexDirection="column"
+          marginTop={1}
+          borderStyle="single"
+          borderColor="green"
+          paddingX={1}
+        >
+          <Text bold color="green">
+            Final Report
+          </Text>
+          <Text>{visibleReport}</Text>
+          {hiddenReportLines > 0 && (
+            <Text dimColor>… {hiddenReportLines} more line(s) in the thread state</Text>
+          )}
+        </Box>
+      )}
     </Box>
   );
 }

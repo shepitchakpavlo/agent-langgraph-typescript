@@ -13,6 +13,7 @@ describe("stream events", () => {
     });
 
     expect(streamOutcome(state)).toBe("completed");
+    expect(state.finalReport).toBe("# Report");
     expect(state.events.map((e) => e.content)).toEqual(
       expect.arrayContaining(["Report ready (8 chars)", "Verification: verified"]),
     );

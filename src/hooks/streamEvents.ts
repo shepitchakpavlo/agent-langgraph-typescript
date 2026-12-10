@@ -5,6 +5,8 @@ export interface StreamState {
   events: StreamEvent[];
   /** True once any chunk carried a finalReport; completion requires it. */
   sawReport: boolean;
+  /** Latest report text, kept so the UI can show it after the stream ends. */
+  finalReport?: string;
   /** Set for an SSE `error` event — the server reports graph failures this way. */
   error?: string;
 }
@@ -39,6 +41,7 @@ export function reduceStreamChunk(
 
   const events: StreamEvent[] = [];
   let sawReport = state.sawReport;
+  let finalReport = state.finalReport;
 
   // LangGraph stream structure: { nodeName: { messages: [...], ...state updates } }
   for (const [nodeName, nodeOutput] of Object.entries(data)) {
@@ -100,17 +103,18 @@ export function reduceStreamChunk(
 
     if (output.finalReport) {
       sawReport = true;
+      finalReport = String(output.finalReport);
       events.push({
         type: "message",
-        content: `Report ready (${String(output.finalReport).length} chars)`,
+        content: `Report ready (${finalReport.length} chars)`,
         timestamp: new Date().toISOString(),
       });
     }
   }
 
   return events.length === 0
-    ? { ...state, sawReport }
-    : { ...state, sawReport, events: [...state.events, ...events] };
+    ? { ...state, sawReport, finalReport }
+    : { ...state, sawReport, finalReport, events: [...state.events, ...events] };
 }
 
 /** Final status of a finished stream. A run without a report is not success. */
