@@ -1,6 +1,6 @@
 import { Document } from "@langchain/core/documents";
 import { DynamicTool } from "@langchain/core/tools";
-import { log } from "../lib/log";
+import { log, logError } from "../lib/log";
 import { getVectorStore, type MemoryStore } from "../lib/memory";
 import { retry } from "../lib/retry";
 
@@ -77,7 +77,7 @@ export const saveMemoryTool = new DynamicTool({
       await addDocumentsWithRetry(vectorStore, [doc]);
       return "Successfully saved information to long-term memory.";
     } catch (error: any) {
-      console.error("Error saving to memory:", error);
+      logError("saveMemory", "Error saving to memory:", error);
       return `An error occurred while saving to the long-term memory: ${error.message}`;
     }
   },

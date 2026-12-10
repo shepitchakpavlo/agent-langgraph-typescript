@@ -24,5 +24,8 @@ function emit(at: Level, scope: string, args: unknown[]): void {
 /** Progress worth showing: routing, retries, verdicts. */
 export const log = (scope: string, ...args: unknown[]): void => emit("info", scope, args);
 
+/** Failures that still surface at LOG_LEVEL=error — e.g. a tool caught its own exception. */
+export const logError = (scope: string, ...args: unknown[]): void => emit("error", scope, args);
+
 /** Noise that only matters when debugging: cache hits, timings. */
 export const debugLog = (scope: string, ...args: unknown[]): void => emit("debug", scope, args);

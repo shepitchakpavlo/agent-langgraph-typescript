@@ -7,22 +7,8 @@
 
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { getEmbeddingsConfig, getEvaluationConfig, RAGAS_CONFIG } from "../config";
-
-/** Runs a Python script with argv (no shell interpolation). */
-function runPython(pythonPath: string, args: string[]): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(pythonPath, args, { stdio: "inherit" });
-    child.on("error", (error) =>
-      reject(new Error(`Failed to spawn Python process: ${error.message}`)),
-    );
-    child.on("close", (code) =>
-      code === 0 ? resolve() : reject(new Error(`Python script failed with code ${code}`)),
-    );
-  });
-}
 
 /**
  * Supported RAGAS evaluation metrics
@@ -180,45 +166,6 @@ export class RagasAdapter {
     }
   }
 
-  /**
-   * Evaluate using a temporary JSON file
-   */
-  async evaluateWithFile(
-    samples: RagasSample[],
-    outputPath?: string,
-  ): Promise<RagasEvaluationResults> {
-    // Create temp file for input
-    const tempDir = path.join(process.cwd(), ".tmp");
-    await mkdir(tempDir, { recursive: true });
-
-    const inputFile = path.join(tempDir, `ragas_input_${Date.now()}.json`);
-    const outputFile = outputPath || path.join(tempDir, `ragas_output_${Date.now()}.json`);
-
-    // Write input file
-    await writeFile(inputFile, JSON.stringify(this.toInputData(samples), null, 2));
-
-    try {
-      // Execute Python script with file paths (argv, no shell)
-      await runPython(this.config.pythonPath, [
-        this.scriptPath,
-        "--input-file",
-        inputFile,
-        "--output-file",
-        outputFile,
-      ]);
-
-      // Read and parse results
-      const resultStr = await readFile(outputFile, "utf-8");
-      const results = JSON.parse(resultStr);
-      this.validateResults(results);
-
-      return results as RagasEvaluationResults;
-    } finally {
-      // Cleanup input file (output file kept for inspection)
-      await unlink(inputFile).catch(() => {});
-    }
-  }
-
   /** Payload the Python script understands — single place that maps the config. */
   private toInputData(samples: RagasSample[]) {
     return {
@@ -245,6 +192,16 @@ export class RagasAdapter {
       let stdout = "";
       let stderr = "";
 
+      // RAGAS can hang on imports or its own network retries; the timeout in the
+      // payload is only a hint to Python. Hard-kill the process after the grace
+      // window so `yarn eval` cannot hang forever.
+      const graceMs = (this.config.timeout + 60) * 1000;
+      const killTimer = setTimeout(() => {
+        child.kill("SIGKILL");
+        reject(new Error(`RAGAS evaluation killed after ${graceMs / 1000}s (timeout + grace)`));
+      }, graceMs);
+      killTimer.unref();
+
       child.stdout.on("data", (data) => {
         stdout += data.toString();
       });
@@ -254,6 +211,7 @@ export class RagasAdapter {
       });
 
       child.on("close", (code) => {
+        clearTimeout(killTimer);
         if (code !== 0) {
           reject(new Error(`Python script failed with code ${code}\nStderr: ${stderr}`));
         } else {
@@ -262,6 +220,7 @@ export class RagasAdapter {
       });
 
       child.on("error", (error) => {
+        clearTimeout(killTimer);
         reject(new Error(`Failed to spawn Python process: ${error.message}`));
       });
 

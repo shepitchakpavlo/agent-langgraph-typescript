@@ -31,6 +31,36 @@ describe("retry", () => {
     expect(fn).toHaveBeenCalledTimes(1);
   });
 
+  it("retries a timeout-style abort (AbortSignal.timeout)", async () => {
+    const fn = vi.fn<() => Promise<never>>().mockRejectedValue(
+      Object.assign(new Error("The operation was aborted due to timeout"), {
+        name: "TimeoutError",
+      }),
+    );
+
+    await expect(retry(fn, fast)).rejects.toThrow("aborted due to timeout");
+
+    expect(fn).toHaveBeenCalledTimes(3);
+  });
+
+  it("retries a fetch failure whose errno sits on cause.code", async () => {
+    const fn = vi
+      .fn<() => Promise<never>>()
+      .mockRejectedValue(new TypeError("fetch failed", { cause: { code: "ECONNRESET" } }));
+
+    await expect(retry(fn, fast)).rejects.toThrow("fetch failed");
+
+    expect(fn).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not retry a 404", async () => {
+    const fn = vi.fn<() => Promise<never>>().mockRejectedValue(httpError("missing", 404));
+
+    await expect(retry(fn, fast)).rejects.toThrow("missing");
+
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
   it("throws the last error once the attempts are exhausted", async () => {
     const fn = vi
       .fn<() => Promise<never>>()

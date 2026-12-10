@@ -1,5 +1,5 @@
 import { DynamicTool } from "@langchain/core/tools";
-import { log } from "../lib/log";
+import { log, logError } from "../lib/log";
 import { getVectorStore, type MemoryStore } from "../lib/memory";
 import { retry } from "../lib/retry";
 
@@ -57,7 +57,7 @@ export const queryMemoryTool = new DynamicTool({
         .map((doc, i: number) => `[Result ${i + 1}]:\n${doc.pageContent}`)
         .join("\n\n---\n\n");
     } catch (error: any) {
-      console.error("Error querying memory details:", {
+      logError("queryMemory", "Error querying memory details:", {
         message: error.message,
         stack: error.stack,
         query,
