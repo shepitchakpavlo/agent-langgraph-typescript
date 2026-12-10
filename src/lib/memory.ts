@@ -8,17 +8,29 @@ import { getEmbeddingsConfig } from "../config";
 // Embeddings endpoint comes from EMBEDDINGS_BASE_URL / EMBEDDINGS_API_KEY /
 // EMBEDDINGS_MODEL (.env). The table's vector length follows the first model
 // used — change the model and the existing table must be rebuilt.
-const embeddingsConfig = getEmbeddingsConfig();
-const embeddings = new OpenAIEmbeddings({
-  model: embeddingsConfig.model,
-  configuration: {
-    apiKey: embeddingsConfig.apiKey,
-    baseURL: embeddingsConfig.baseUrl,
-  },
-});
-
 const TABLE_NAME = "agent_memory";
 const DISTANCE = "cosine" as const;
+
+let embeddings: OpenAIEmbeddings | undefined;
+
+/**
+ * Built on first use, never at import: `getEmbeddingsConfig()` throws when the
+ * env is absent, and importing this module (unit tests, `yarn demo`, tooling)
+ * must not require a configured provider.
+ */
+function getEmbeddings(): OpenAIEmbeddings {
+  if (!embeddings) {
+    const config = getEmbeddingsConfig();
+    embeddings = new OpenAIEmbeddings({
+      model: config.model,
+      configuration: {
+        apiKey: config.apiKey,
+        baseURL: config.baseUrl,
+      },
+    });
+  }
+  return embeddings;
+}
 
 let connectionPromise: Promise<Connection> | undefined;
 let tablePromise: Promise<Table | null> | undefined;
@@ -61,7 +73,7 @@ export class MemoryStore {
   async addDocuments(docs: Document[]): Promise<void> {
     if (docs.length === 0) return;
 
-    const vectors = await embeddings.embedDocuments(docs.map((d) => d.pageContent));
+    const vectors = await getEmbeddings().embedDocuments(docs.map((d) => d.pageContent));
     const rows: MemoryRow[] = docs.map((doc, i) => ({
       text: doc.pageContent,
       source: String(doc.metadata.source ?? ""),
@@ -89,7 +101,7 @@ export class MemoryStore {
     const table = await getTable();
     if (!table) return [];
 
-    const vector = await embeddings.embedQuery(query);
+    const vector = await getEmbeddings().embedQuery(query);
     const rows = await table.vectorSearch(vector).distanceType(DISTANCE).limit(k).toArray();
 
     return rows.map((row) => {

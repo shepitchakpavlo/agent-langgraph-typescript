@@ -17,6 +17,12 @@ describe("getVectorStore", () => {
   const _TEST_DB_DIR = path.join(__dirname, "..", "..", "data", "lancedb_test");
 
   beforeEach(() => {
+    // Embeddings are built on first use, which needs a configured endpoint even
+    // though `@langchain/openai` is mocked below.
+    vi.stubEnv("LLM_BASE_URL", "http://localhost:1/v1");
+    vi.stubEnv("LLM_API_KEY", "test-key");
+    vi.stubEnv("EMBEDDINGS_MODEL", "test-embeddings");
+
     // Override process.cwd to use a test-specific directory so we don't mess with real data
     vi.spyOn(process, "cwd").mockReturnValue(
       path.join(__dirname, "..", "..", "data", "lancedb_test_env"),
@@ -31,6 +37,7 @@ describe("getVectorStore", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
     // Clean up test database directory
     const mockCwdPath = path.join(__dirname, "..", "..", "data", "lancedb_test_env");
     if (fs.existsSync(mockCwdPath)) {
