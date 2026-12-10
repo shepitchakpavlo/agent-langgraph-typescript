@@ -147,7 +147,9 @@ def create_metrics(llm: Any, embeddings: Any, metric_names: List[str]) -> List[A
 def prepare_dataset(input_data: Dict[str, Any]) -> tuple[EvaluationDataset, bool]:
     """Convert input samples to a RAGAS EvaluationDataset.
 
-    Returns the dataset and whether every sample carries a reference answer.
+    Returns the dataset and whether any sample carries a reference answer.
+    Reference metrics run if at least one does; samples without one score NaN,
+    which process_results() reports as null.
     """
     samples = input_data.get("samples", [])
     if not samples and "sample" in input_data:
@@ -173,7 +175,7 @@ def prepare_dataset(input_data: Dict[str, Any]) -> tuple[EvaluationDataset, bool
 
         eval_data.append(eval_item)
 
-    has_reference = all("reference" in item and item["reference"] for item in eval_data)
+    has_reference = any("reference" in item and item["reference"] for item in eval_data)
     return EvaluationDataset.from_list(eval_data), has_reference
 
 
@@ -253,7 +255,7 @@ def main():
         skipped = [m for m in metric_names if m in ("context_precision", "context_recall")]
         if skipped:
             print(
-                f"Skipping {', '.join(skipped)}: samples have no 'reference' answer.",
+                f"Skipping {', '.join(skipped)}: no sample has a 'reference' answer.",
                 file=sys.stderr,
             )
             metric_names = [m for m in metric_names if m not in skipped]

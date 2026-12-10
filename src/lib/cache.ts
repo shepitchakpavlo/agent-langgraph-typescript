@@ -15,6 +15,8 @@ export interface CachedResult<T> {
 export interface CacheOptions {
   /** TTL for cache entries in milliseconds (optional) */
   ttl?: number;
+  /** Sweep expired entries once the store holds more than this many keys. */
+  maxEntries?: number;
 }
 
 /**
@@ -67,6 +69,28 @@ export class CacheWrapper<T> {
    */
   async set(key: string, value: T): Promise<void> {
     await this.store.mset([[key, { results: value, timestamp: Date.now() } as CachedResult<T>]]);
+    await this.evictExpired();
+  }
+
+  /**
+   * TTL is only checked on read, so a key nobody asks for again would live
+   * forever. Sweep when the store grows past the limit so set() stays cheap.
+   */
+  private async evictExpired(): Promise<void> {
+    const ttl = this.options.ttl;
+    if (!ttl) return; // without a TTL nothing can be expired
+
+    const keys: string[] = [];
+    for await (const key of this.store.yieldKeys()) keys.push(key);
+    if (keys.length <= (this.options.maxEntries ?? 500)) return;
+
+    const entries = (await this.store.mget(keys)) as Array<CachedResult<T> | undefined>;
+    const now = Date.now();
+    const expired = keys.filter((_, i) => {
+      const entry = entries[i];
+      return !entry || now - entry.timestamp > ttl;
+    });
+    if (expired.length > 0) await this.store.mdelete(expired);
   }
 
   /**

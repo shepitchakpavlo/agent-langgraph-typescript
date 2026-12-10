@@ -22,6 +22,19 @@ describe("CacheWrapper", () => {
     await expect(cache.getEntry("k")).resolves.toBeUndefined();
   });
 
+  it("evicts expired entries once the store grows past its key limit", async () => {
+    const cache = new CacheWrapper<number>({ ttl: 10, maxEntries: 1 });
+    await cache.set("a", 1);
+    await cache.set("b", 2);
+    await cache.set("c", 3);
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    await cache.set("d", 4);
+
+    const keys: string[] = [];
+    for await (const key of (cache as any).store.yieldKeys()) keys.push(key);
+    expect(keys).toEqual(["d"]);
+  });
+
   it("withCache calls the wrapped function once and replays the value", async () => {
     const cache = new CacheWrapper<string>();
     const fn = vi.fn(async (q: string) => `r:${q}`);

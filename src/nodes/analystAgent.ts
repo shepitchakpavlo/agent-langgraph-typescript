@@ -1,13 +1,18 @@
 import { AIMessage, HumanMessage, SystemMessage } from "@langchain/core/messages";
 import { invokeStructured } from "../lib/structuredOutput";
+import { truncate } from "../lib/truncate";
 import { getLlm } from "../llm";
 import { ResearchSummarySchema } from "../schemas/researchSummary";
 import type { AgentState } from "../state";
 
 // Summarization Agent: Synthesizes all research results into a structured summary
 export async function analystAgent(state: AgentState): Promise<Partial<AgentState>> {
-  // The state contains all researchData gathered by the Researcher
-  const researchContext = state.researchData.join("\n\n---\n\n");
+  // Same bound as the writer: researchData is unbounded across rounds.
+  const researchContext = truncate(
+    state.researchData.join("\n\n---\n\n"),
+    12000,
+    "analyst research",
+  );
 
   const response = await invokeStructured(
     getLlm("analystAgent"),
