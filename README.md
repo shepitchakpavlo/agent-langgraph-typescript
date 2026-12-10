@@ -104,10 +104,13 @@ p50 is the median node-call wall time, not a pipeline number.
 
 ## Measured results
 
-![Per-node model/effort matrix](experiments/report/report.png)
+![Per-node quality vs cost, with the recommended mix](experiments/report/report-hero.png)
 
-*Quality vs mean cost per call for every cell, with the Pareto frontier, effort slopes and the
-per-node cost split.*
+*Quality vs mean cost per call for every cell, with the Pareto frontier per node. The full page
+(effort slopes, latency, recommended mix, per-node cost split, winners, caveats) is
+[`experiments/report/report.png`](experiments/report/report.png) — interactive
+[`report.html`](experiments/report/report.html), data
+[`cells.json`](experiments/results/final/cells.json).*
 
 Fixture suites carry independently authored ground truth and are scored by a deterministic grader:
 no LLM judge, no network. The final matrix is 45 cells (9 model/effort combinations × 5 nodes),
