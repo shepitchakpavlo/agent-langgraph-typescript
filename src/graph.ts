@@ -17,9 +17,13 @@ import { webSearch } from "./tools/webSearch";
 import { queryMemoryTool } from "./tools/queryMemory";
 import { saveMemoryTool } from "./tools/saveMemory";
 import { evaluateRAGTool } from "./tools/ragasEvaluation";
+import { demoTools, isDemo } from "./lib/demo";
 
-// Initialize the tool node with our search, memory, and evaluation tools
-const toolNode = new ToolNode([webSearch, queryMemoryTool, saveMemoryTool, evaluateRAGTool]);
+// Initialize the tool node with our search, memory, and evaluation tools.
+// DEMO_MODE=1 swaps in canned results so `yarn demo` needs no keys.
+const toolNode = new ToolNode(
+  isDemo() ? demoTools : [webSearch, queryMemoryTool, saveMemoryTool, evaluateRAGTool]
+);
 
 // Retry policy for LLM nodes (handles rate limits, transient errors)
 const llmRetryPolicy = {

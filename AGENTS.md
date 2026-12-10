@@ -26,6 +26,7 @@ The application uses **LangGraph** to orchestrate a research workflow:
 ### Development
 ```bash
 yarn dev          # LangGraph dev server on :2024
+yarn demo         # same graph, scripted model + canned tools, no keys (DEMO_MODE=1)
 yarn ui           # Ink terminal UI (build first: yarn build:ui)
 ```
 
@@ -38,7 +39,7 @@ yarn start "research topic"
 ### Type Checking and Tests
 ```bash
 yarn tsc --noEmit       # clean
-yarn test               # 51 passed / 4 skipped, no network
+yarn test               # 57 passed / 4 skipped, no network
 yarn test:integration   # RAGAS end-to-end, opt-in (RAGAS_E2E=1; live provider + .venv)
 ```
 

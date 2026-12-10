@@ -171,6 +171,15 @@ no network) — and [`experiments/README.md`](./experiments/README.md) for the h
 
 ## Running the Application
 
+### No keys needed (scripted demo):
+```bash
+yarn demo              # the real graph, canned model + tool results
+yarn demo "what is LangGraph?"
+```
+`DEMO_MODE=1` swaps `getLlm` for a scripted client and the `ToolNode` tools for canned
+results (`src/lib/demo.ts`), so the supervisor, the research tool loop, the attempt caps and
+`requireFinalReport` all execute with no provider, no Tavily and no LanceDB.
+
 ### Development mode:
 ```bash
 yarn dev            # LangGraph dev server on :2024
@@ -210,6 +219,7 @@ provider plus `.venv` — see [`ragas/README.md`](./ragas/README.md).
 - `src/graph.ts`: Workflow definition with nodes and conditional edges, SQLite checkpointer.
 - `src/state.ts`: State definition using `Annotation.Root`, plus attempt counters that cap the supervisor loop.
 - `src/index.ts`: Remote CLI client — streams a run from the local `yarn dev` server (`:2024`).
+- `src/demo.ts` + `src/lib/demo.ts`: `yarn demo` — the same graph with a scripted model and canned tools, no keys.
 - `src/cli.tsx` + `src/app.tsx`, `src/components/`, `src/hooks/`: Ink terminal UI over the same graph.
 - `src/nodes/`: Agent implementations (`supervisor`, `researchAgent`, `researchAssessor`, `analystAgent`, `factCheckerAgent`, `writerAgent`, `finish`).
 - `src/tools/`: Tool definitions (`webSearch`, `queryMemory`, `saveMemory`, `ragasEvaluation`).

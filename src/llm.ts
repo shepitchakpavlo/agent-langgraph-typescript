@@ -11,6 +11,7 @@ import {
   type LlmNode,
   type Temperature,
 } from "./config";
+import { demoLlm, isDemo } from "./lib/demo";
 
 const llmCache = new InMemoryCache();
 
@@ -115,6 +116,9 @@ const nodeClients = new Map<string, ChatOpenAI>();
 
 /** Per-node client; env is read on every call, clients are cached. */
 export function getLlm(node: LlmNode): ChatOpenAI {
+  // yarn demo: scripted model, no provider call (src/lib/demo.ts).
+  if (isDemo()) return demoLlm(node) as ChatOpenAI;
+
   const { model, effort, temperature } = resolveNodeLlm(node);
   const key = `${node}|${model}|${effort ?? ""}|${temperature}|${process.env.LLM_USE_RESPONSES_API === "1" ? "responses" : "chat"}`;
   let client = nodeClients.get(key);
